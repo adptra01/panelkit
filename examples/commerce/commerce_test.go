@@ -3,8 +3,8 @@ package commerce_test
 import (
 	"testing"
 
-	"github.com/panelkit/panelkit/examples/commerce"
-	"github.com/panelkit/panelkit/panelkittest"
+	"github.com/adptra01/panelkit/examples/commerce"
+	"github.com/adptra01/panelkit/panelkittest"
 )
 
 func TestCommerceResourcesValidate(t *testing.T) {

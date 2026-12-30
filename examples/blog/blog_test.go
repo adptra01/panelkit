@@ -3,8 +3,8 @@ package blog_test
 import (
 	"testing"
 
-	"github.com/panelkit/panelkit/examples/blog"
-	"github.com/panelkit/panelkit/panelkittest"
+	"github.com/adptra01/panelkit/examples/blog"
+	"github.com/adptra01/panelkit/panelkittest"
 )
 
 func TestBlogResourcesValidate(t *testing.T) {

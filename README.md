@@ -19,7 +19,7 @@ relations, policies and tables — never about the host's industry.
 ## Install
 
 ```go
-import "github.com/panelkit/panelkit"
+import "github.com/adptra01/panelkit"
 ```
 
 For local development against an unreleased copy, the host module uses a

@@ -5,7 +5,7 @@ package commerce
 import (
 	"time"
 
-	"github.com/panelkit/panelkit"
+	"github.com/adptra01/panelkit"
 )
 
 type Product struct {

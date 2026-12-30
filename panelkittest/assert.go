@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/panelkit/panelkit"
+	"github.com/adptra01/panelkit"
 )
 
 // ValidPackage fails the test when package validation reports an error.

@@ -2,8 +2,13 @@ name: panelkit-ci
 
 on:
   push:
-    branches: [main]
+    branches: [master]
+    tags: ['v*']
   pull_request:
+
+env:
+  # panelkit must build/test as a standalone module, without a parent go.work.
+  GOWORK: off
 
 jobs:
   core:
@@ -15,7 +20,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.27.4'
+          go-version-file: go.mod
           cache: true
 
       - name: Domain-leak gate
@@ -25,7 +30,7 @@ jobs:
         run: go vet ./...
 
       - name: Unit and contract tests (race)
-        run: go test -race ./...
+        run: go test -race -count=1 ./...
 
       - name: Vulnerability check
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

@@ -1,4 +1,4 @@
-module github.com/panelkit/panelkit
+module github.com/adptra01/panelkit
 
 go 1.27.5
 
