@@ -24,7 +24,7 @@ jobs:
           cache: true
 
       - name: Domain-leak gate
-        run: ./scripts/check-domain-leak.sh
+        run: bash scripts/check-domain-leak.sh
 
       - name: Vet
         run: go vet ./...
