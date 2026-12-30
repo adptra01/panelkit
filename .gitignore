@@ -1,0 +1,19 @@
+# Binaries
+/app
+*.exe
+*.test
+*.out
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies / build
+vendor/
+node_modules/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
