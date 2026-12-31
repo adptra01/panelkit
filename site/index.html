@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>panelkit — Admin panel &amp; CRUD runtime untuk Laravel Go</title>
-  <meta name="description" content="panelkit adalah runtime admin panel &amp; CRUD server-driven untuk Laravel Go: resource builder immutable, allowlist, policy, JSON CRUD, impor/ekspor CSV, paginasi kursor, readiness, dan codegen gate.">
-  <meta name="theme-color" content="#0b1020">
-  <meta property="og:title" content="panelkit — Admin panel &amp; CRUD runtime untuk Laravel Go">
-  <meta property="og:description" content="Resource builder immutable, CRUD allowlisted, CSV savepoint, paginasi kursor, readiness probe. Domain-netral, MIT.">
+  <title>Dokumentasi panelkit — Admin panel &amp; CRUD runtime untuk Laravel Go</title>
+  <meta name="description" content="Dokumentasi lengkap panelkit: instalasi, quick start 5 langkah, resource builder, CRUD JSON, impor/ekspor CSV, paginasi kursor, readiness, codegen gate, dan referensi API. Semua contoh siap copy-paste.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="Dokumentasi panelkit — Admin panel &amp; CRUD runtime untuk Laravel Go">
+  <meta property="og:description" content="Panduan lengkap dan contoh kode siap copy-paste untuk panelkit.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://adptra01.github.io/panelkit/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1020'/%3E%3Cpath d='M16 18h32v8H26v8h18v8H26v12h-10z' fill='%235eead4'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpath d='M16 18h32v8H26v8h18v8H26v12h-10z' fill='%2334d399'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -18,569 +18,1192 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="#top" aria-label="panelkit beranda">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka navigasi" aria-expanded="false" aria-controls="sidebar">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a class="brand" href="#top">
       <span class="brand-mark" aria-hidden="true">p</span>
-      <span class="brand-name">panelkit</span>
-      <span class="brand-ver">v0.1.x</span>
+      <span>panelkit</span>
+      <span class="ver">v0.1.1</span>
     </a>
-    <nav class="topnav" aria-label="Navigasi utama">
-      <a href="#instalasi">Instalasi</a>
-      <a href="#quickstart">Quick start</a>
-      <a href="#fitur">Fitur</a>
-      <a href="#api">API</a>
-      <a href="#arsitektur">Arsitektur</a>
-      <a href="#kualitas">Kualitas</a>
-      <a class="btn btn-ghost" href="https://github.com/adptra01/panelkit" target="_blank" rel="noopener">GitHub ↗</a>
+    <nav class="top-links" aria-label="Tautan atas">
+      <a href="#mulai">Mulai</a>
+      <a href="#komponen">Komponen</a>
+      <a href="#referensi">Referensi API</a>
+      <a href="https://github.com/adptra01/panelkit" target="_blank" rel="noopener">GitHub ↗</a>
     </nav>
-    <button class="menu-toggle" aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-nav">☰</button>
-  </div>
-  <div id="mobile-nav" class="mobile-nav" hidden>
-    <a href="#instalasi">Instalasi</a>
-    <a href="#quickstart">Quick start</a>
-    <a href="#fitur">Fitur</a>
-    <a href="#komponen">Komponen</a>
-    <a href="#api">API</a>
-    <a href="#arsitektur">Arsitektur</a>
-    <a href="#kualitas">Kualitas</a>
-    <a href="https://github.com/adptra01/panelkit" target="_blank" rel="noopener">GitHub ↗</a>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeBtn" aria-label="Ganti tema terang/gelap" title="Ganti tema">
+        <svg class="ic-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<main id="main">
-  <section class="hero" id="top">
-    <div class="hero-bg" aria-hidden="true"></div>
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <div class="badges">
-          <span class="badge">Go 1.27.5+</span>
-          <span class="badge">Laravel Go v0.7</span>
-          <span class="badge">MIT License</span>
-          <span class="badge badge-accent">Domain-netral</span>
-        </div>
-        <h1>Admin panel &amp; CRUD runtime<br><span>untuk Laravel Go.</span></h1>
-        <p class="lead">
-          <code>panelkit</code> memberi aplikasi host lapisan resource bergaya Filament:
-          builder immutable yang tervalidasi sejak startup, allowlist mass-assignment aman,
-          policy hook, handler JSON CRUD, impor CSV dengan SAVEPOINT per baris, ekspor streaming
-          berkonstanta memori, paginasi kursor, dan readiness probe — tanpa pernah tahu domain bisnis Anda.
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="#quickstart">Mulai cepat</a>
-          <a class="btn btn-ghost" href="#fitur">Lihat semua fitur</a>
-          <a class="btn btn-ghost" href="https://github.com/adptra01/panelkit" target="_blank" rel="noopener">Source code ↗</a>
-        </div>
-        <div class="install-line">
-          <span class="prompt">$</span>
-          <code>go get github.com/adptra01/panelkit@latest</code>
-          <button class="copy" data-copy="go get github.com/adptra01/panelkit@latest" aria-label="Salin perintah">Salin</button>
-        </div>
-      </div>
-      <div class="hero-card" aria-label="Contoh deklarasi resource">
-        <div class="hero-card-head">
-          <span class="dot red"></span><span class="dot amber"></span><span class="dot green"></span>
-          <span class="file">resources.go</span>
-        </div>
-<pre><code><span class="k">package</span> admin
+<div class="shell">
+  <div class="scrim" id="scrim"></div>
 
-<span class="k">import</span> <span class="s">"github.com/adptra01/panelkit"</span>
-
-<span class="k">type</span> Article <span class="k">struct</span> {
-    ID       <span class="t">int64</span>  <span class="s">`json:"id"`</span>
-    Title    <span class="t">string</span> <span class="s">`json:"title"`</span>
-    AuthorID <span class="t">int64</span>  <span class="s">`json:"author_id"`</span>
-}
-
-<span class="k">func</span> <span class="f">Resources</span>() []*panelkit.Resource {
-    <span class="k">return</span> []*panelkit.Resource{
-        panelkit.<span class="f">NewResource</span>[Article](<span class="s">"articles"</span>, <span class="s">"articles"</span>).
-            <span class="f">BelongsTo</span>(<span class="s">"author"</span>, <span class="s">"authors"</span>).
-            <span class="f">AllowCreate</span>(<span class="s">"title"</span>, <span class="s">"author_id"</span>).
-            <span class="f">AllowUpdate</span>(<span class="s">"title"</span>).
-            <span class="f">Searchable</span>(<span class="s">"title"</span>).
-            <span class="f">WithPolicy</span>(myPolicy).
-            <span class="f">Build</span>(),
-    }
-}
-
-<span class="k">func</span> <span class="f">Package</span>() *panelkit.Package {
-    <span class="k">return</span> panelkit.<span class="f">New</span>(<span class="f">Resources</span>()...)
-}</code></pre>
-        <div class="hero-card-foot">
-          <span>Mount default <code>/panelkit</code></span>
-          <span>5 route per resource</span>
-        </div>
-      </div>
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi dokumentasi">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Cari dokumentasi…  /" aria-label="Cari dokumentasi" autocomplete="off">
     </div>
-    <div class="hero-stats">
-      <div><strong>0</strong><span>istilah domain di core</span></div>
-      <div><strong>6</strong><span>operasi CRUD + cursor</span></div>
-      <div><strong>2</strong><span>fixture netral (blog, commerce)</span></div>
-      <div><strong>503</strong><span>readiness saat migrasi tertinggal</span></div>
+    <nav class="side-nav" id="sideNav">
+      <p class="nav-group">Memulai</p>
+      <a href="#top">Ikhtisar</a>
+      <a href="#instalasi">Instalasi</a>
+      <a href="#mulai">Quick start — 5 langkah</a>
+
+      <p class="nav-group">Komponen</p>
+      <a href="#komponen">Ringkasan komponen</a>
+      <a href="#resource-builder">Resource Builder</a>
+      <a href="#field">Field &amp; tipe data</a>
+      <a href="#allowlist">Allowlist &amp; keamanan</a>
+      <a href="#relasi">Relasi</a>
+      <a href="#policy">Policy</a>
+      <a href="#crud">Routing &amp; CRUD</a>
+      <a href="#kursor">Paginasi kursor</a>
+      <a href="#impor">Impor CSV</a>
+      <a href="#ekspor">Ekspor CSV</a>
+      <a href="#readiness">Readiness</a>
+      <a href="#codegen">Codegen gate</a>
+      <a href="#testkit">Testkit &amp; contoh</a>
+
+      <p class="nav-group">Referensi</p>
+      <a href="#referensi">Referensi API</a>
+      <a href="#arsitektur">Arsitektur</a>
+      <a href="#kualitas">Kualitas &amp; CI</a>
+      <a href="#roadmap">Roadmap</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://pkg.go.dev/github.com/adptra01/panelkit" target="_blank" rel="noopener">pkg.go.dev ↗</a>
+      <a href="https://github.com/adptra01/panelkit/issues" target="_blank" rel="noopener">Laporkan issue ↗</a>
     </div>
-  </section>
+  </aside>
 
-  <div class="layout">
-    <aside class="sidebar" aria-label="Daftar isi">
-      <p class="sidebar-title">Daftar isi</p>
-      <nav>
-        <a href="#instalasi">Instalasi</a>
-        <a href="#quickstart">Quick start</a>
-        <a href="#fitur">Fitur utama</a>
-        <a href="#komponen">Komponen package</a>
-        <a href="#builder">Resource builder</a>
-        <a href="#handler">CRUD &amp; handler</a>
-        <a href="#data">Impor, ekspor, kursor</a>
-        <a href="#ops">Readiness &amp; codegen gate</a>
-        <a href="#testkit">Testkit &amp; contoh</a>
-        <a href="#api">Referensi API</a>
-        <a href="#arsitektur">Arsitektur</a>
-        <a href="#kualitas">Kualitas &amp; CI</a>
-        <a href="#roadmap">Kandidat berikutnya</a>
-      </nav>
-      <div class="sidebar-note">
-        <p>Butuh bantuan?</p>
-        <a href="https://github.com/adptra01/panelkit/issues" target="_blank" rel="noopener">Buka issue ↗</a>
+  <main id="main" class="content">
+    <!-- ============================= HERO ============================= -->
+    <section class="hero" id="top">
+      <div class="hero-badges">
+        <span class="pill">Go 1.27.5+</span>
+        <span class="pill">Laravel Go v0.7</span>
+        <span class="pill">MIT</span>
+        <span class="pill pill-green">Domain-netral</span>
       </div>
-    </aside>
-
-    <div class="content">
-      <section id="instalasi" class="section">
-        <div class="eyebrow">Instalasi</div>
-        <h2>Mulai dalam satu dependensi</h2>
-        <p>Modul dipublikasikan publik di Go module proxy dengan nama <code>github.com/adptra01/panelkit</code>. Tidak ada dependensi ke aplikasi host; arah ketergantungan selalu <strong>host → panelkit → go.laravel.com</strong>.</p>
-        <div class="code-block">
-          <div class="code-head"><span>terminal</span><button class="copy" data-copy="go get github.com/adptra01/panelkit@latest">Salin</button></div>
+      <h1>Dokumentasi <span class="grad">panelkit</span></h1>
+      <p class="hero-lead">
+        Runtime admin panel &amp; CRUD server-driven untuk Laravel Go.
+        Deklarasikan resource sekali, lalu dapatkan handler JSON CRUD, allowlist aman,
+        policy, paginasi kursor, impor/ekspor CSV, readiness probe, dan codegen gate.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#mulai">Mulai dalam 5 langkah</a>
+        <a class="btn" href="#komponen">Lihat semua komponen</a>
+        <a class="btn btn-ghost" href="https://github.com/adptra01/panelkit" target="_blank" rel="noopener">Source code ↗</a>
+      </div>
+      <div class="code code-inline">
+        <div class="code-head"><span class="code-file">terminal</span><button class="copy" type="button">Salin</button></div>
 <pre><code>go get github.com/adptra01/panelkit@latest</code></pre>
-        </div>
-        <div class="grid grid-3">
-          <div class="mini-card">
-            <h4>Requirement</h4>
-            <p>Go <strong>1.27.5+</strong> dan <code>go.laravel.com v0.7.x</code>. Mendukung SQLite (test) maupun PostgreSQL.</p>
-          </div>
-          <div class="mini-card">
-            <h4>Tanpa go.work</h4>
-            <p>Di CI dan produksi modul ditarik dari tag rilis publik; <code>replace</code> lokal hanya untuk pengembangan.</p>
-          </div>
-          <div class="mini-card">
-            <h4>Lisensi</h4>
-            <p>MIT — bebas dipakai di proyek komersial maupun internal.</p>
-          </div>
-        </div>
-      </section>
+      </div>
+    </section>
 
-      <section id="quickstart" class="section">
-        <div class="eyebrow">Quick start</div>
-        <h2>Deklarasikan resource, mount package</h2>
-        <p>Resource dideklarasikan dengan generic builder untuk tipe model Go Anda. Semua method builder mengembalikan salinan (immutable), sehingga deklarasi parsial bisa dibagi dengan aman.</p>
-        <div class="code-block">
-          <div class="code-head"><span>main / bootstrap.go</span><button class="copy" data-copy='laravel.Options{
-    Packages: []laravel.Package{admin.Package()},
-}'>Salin</button></div>
-<pre><code>laravel.Options{
-    Packages: []laravel.Package{admin.Package()},
-}</code></pre>
-        </div>
-        <p>Ganti prefix route bila perlu:</p>
-        <div class="code-block">
-          <div class="code-head"><span>custom prefix</span><button class="copy" data-copy='&panelkit.Package{Resources: resources, RoutePrefix: "/admin"}'>Salin</button></div>
-<pre><code>&amp;panelkit.Package{Resources: resources, RoutePrefix: <span class="s">"/admin"</span>}</code></pre>
-        </div>
-        <div class="callout">
-          <strong>Fail-fast.</strong> <code>Package.Register</code> memanggil <code>Validate()</code> untuk setiap resource sebelum route dipasang. Kesalahan deklarasi menghentikan startup dengan pesan yang menyebut resource dan kolom yang bermasalah — bukan 500 saat request pertama.
-        </div>
-      </section>
+    <!-- ============================= INSTALASI ============================= -->
+    <section class="section" id="instalasi">
+      <div class="kicker">Memulai</div>
+      <h2>Instalasi</h2>
+      <p class="lead">Satu dependensi, tanpa kode generator, tanpa konfigurasi wajib. Modul tersedia publik di Go module proxy sebagai <code>github.com/adptra01/panelkit</code>.</p>
 
-      <section id="fitur" class="section">
-        <div class="eyebrow">Fitur utama</div>
-        <h2>Semua mekanik generik, tanpa aturan bisnis</h2>
-        <div class="grid grid-2">
-          <article class="card">
-            <div class="card-icon">◈</div>
-            <h3>Builder immutable &amp; generic</h3>
-            <p><code>NewResource[T]("articles", "articles")</code> dengan <code>Field</code>, <code>Nullable</code>, <code>ReadOnly</code>, <code>AllowCreate</code>, <code>AllowUpdate</code>, <code>BelongsTo</code>, <code>WithPolicy</code>, <code>ViewOnly</code>, <code>PrimaryKey</code>, <code>Searchable</code>, <code>Build</code>.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">✓</div>
-            <h3>Validasi saat startup</h3>
-            <p>Nama resource/tabel/tipe model, field snake_case unik, primary key tunggal <code>int64</code>/<code>string</code>, relasi valid, allowlist dan kolom searchable harus dideklarasikan. Pesan typo relasi menyebut kandidat yang valid.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⛨</div>
-            <h3>Allowlist anti mass-assignment</h3>
-            <p>Hanya kolom di <code>AllowCreate</code>/<code>AllowUpdate</code> yang boleh ditulis. Tanpa allowlist eksplisit, field <code>ReadOnly</code>, <code>Sensitive</code>, dan primary key otomatis dilewati.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⚖</div>
-            <h3>Policy hook per aksi</h3>
-            <p><code>func(ctx, action, resource) error</code> dipanggil dengan aksi <code>viewAny</code>, <code>view</code>, <code>create</code>, <code>update</code>, <code>delete</code>; error dipetakan ke <code>403 Forbidden</code>.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⇄</div>
-            <h3>CRUD JSON + form</h3>
-            <p>Index (search <code>q</code>), Show, Create (<code>201</code>), Update (<code>PUT</code>/<code>PATCH</code>), Destroy (<code>204</code>). Input JSON maupun form-urlencoded dengan konversi tipe ketat dan <code>422</code> untuk tipe salah.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">➜</div>
-            <h3>Paginasi kursor keyset</h3>
-            <p>Aktif hanya saat diminta (<code>cursor</code>, <code>per_page</code>, atau <code>paginate=cursor</code>); default tetap array JSON agar backward-compatible. <code>per_page</code> dibatasi 1–500 (default 50).</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⤓</div>
-            <h3>Impor CSV aman per baris</h3>
-            <p><code>ImportRows</code> membungkus impor dalam transaksi luar dan tiap baris dalam SAVEPOINT: baris gagal tidak membatalkan baris valid. Kegagalan dilaporkan sebagai <code>[]RowError</code> bernomor.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⤒</div>
-            <h3>Ekspor CSV streaming</h3>
-            <p><code>ExportCSV</code> menulis baris dari <code>iter.Seq2[[]string, error]</code> langsung ke writer response — memori konstan untuk dataset besar, header <code>text/csv</code> + <code>Content-Disposition</code>.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">♥</div>
-            <h3>Readiness probe</h3>
-            <p><code>Readiness(expected)</code> mengembalikan <code>200</code> hanya bila <code>SELECT 1</code> sukses dan semua migrasi host sudah jalan; selain itu <code>503</code> dengan daftar <code>pending</code>.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⚙</div>
-            <h3>Codegen gate berbasis env</h3>
-            <p>Route scaffolding <code>/codegen</code> hanya terdaftar di <code>local</code>/<code>dev</code>/<code>demo</code>. Di <code>test</code>, <code>production</code>, dan lingkungan lain route tidak ada sama sekali (404).</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">✎</div>
-            <h3>Auto-derive field dari struct</h3>
-            <p>Tanpa deklarasi <code>Field</code> manual, field diturunkan dari tag <code>json</code> model: pointer → nullable, int/bool/datetime dikenali, <code>id</code> otomatis read-only, <code>created_at</code>/<code>updated_at</code> dilewati.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⌘</div>
-            <h3>Routing terautentikasi</h3>
-            <p>Semua route resource dipasang dalam grup middleware <code>auth.Authenticate</code>; host tidak perlu menduplikasi penjagaan login.</p>
-          </article>
-        </div>
-      </section>
+      <div class="callout callout-info">
+        <strong>Prasyarat:</strong> Go 1.27.5+ dan <code>go.laravel.com v0.7.x</code>. Panelkit tidak bergantung pada aplikasi host; arah ketergantungan selalu <code>host → panelkit → go.laravel.com</code>.
+      </div>
 
-      <section id="komponen" class="section">
-        <div class="eyebrow">Komponen package</div>
-        <h2>Peta isi repository</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Berkas / paket</th><th>Tanggung jawab</th></tr></thead>
-            <tbody>
-              <tr><td><code>package.go</code></td><td><code>Package</code>, <code>New</code>, prefix route, <code>Validate</code> lintas resource (duplikat, nil), <code>Register</code>, <code>CodegenEnabled</code>.</td></tr>
-              <tr><td><code>resource.go</code></td><td>Tipe <code>Field</code>, <code>Relation</code>, <code>Policy</code>, <code>Resource</code>, <code>Builder[T]</code>; validasi primary key, relasi, allowlist; derivasi field dari struct.</td></tr>
-              <tr><td><code>handlers.go</code></td><td>Generator handler CRUD, otorisasi policy, pencarian <code>q</code>, konversi input JSON/form, pemetaan error status.</td></tr>
-              <tr><td><code>cursor.go</code></td><td><code>CursorPage[T]</code>, <code>EncodeCursor</code>/<code>DecodeCursor</code> (opaque <code>v1:</code> base64url), normalisasi <code>per_page</code>.</td></tr>
-              <tr><td><code>csv.go</code></td><td><code>ParseCSV</code> (deteksi header), <code>RowError</code>, <code>ImportRows</code> transaksi + SAVEPOINT per baris.</td></tr>
-              <tr><td><code>stream.go</code></td><td><code>ExportCSV</code> streaming memori konstan.</td></tr>
-              <tr><td><code>ready.go</code></td><td><code>Readiness</code> (DB + tabel <code>migrations</code>), <code>IsNotFound</code>.</td></tr>
-              <tr><td><code>panelkittest/</code></td><td>Helper tes host: <code>ValidPackage</code>, <code>ErrorContains</code>.</td></tr>
-              <tr><td><code>examples/blog</code></td><td>Fixture netral 1: authors, categories, posts (relasi, nullable, bool, search).</td></tr>
-              <tr><td><code>examples/commerce</code></td><td>Fixture netral 2: products, orders, order_items, invoices.</td></tr>
-              <tr><td><code>scripts/check-domain-leak.sh</code></td><td>Gate CI yang menggagalkan build bila kosakata domain satu konsumen bocor ke core.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div class="code">
+        <div class="code-head"><span class="code-file">terminal — tambahkan ke proyek Anda</span><button class="copy" type="button">Salin</button></div>
+<pre><code>go get github.com/adptra01/panelkit@latest
 
-      <section id="builder" class="section">
-        <div class="eyebrow">Resource builder</div>
-        <h2>Deklarasi lengkap dalam satu rantai</h2>
-        <div class="code-block">
-          <div class="code-head"><span>contoh deklarasi</span><button class="copy" data-copy='panelkit.NewResource[Post]("posts", "posts").
-    Field("title", "string").
-    Field("body", "string").
-    Field("published", "bool").
-    Field("category_id", "int").
-    Nullable("category_id").
-    ReadOnly("body").
-    BelongsTo("author", "authors").
-    BelongsTo("category", "categories").
-    AllowCreate("title", "body", "published", "category_id").
-    AllowUpdate("title", "published").
-    Searchable("title", "body").
-    PrimaryKey("id").
-    WithPolicy(policy).
-    Build()' >Salin</button></div>
-<pre><code>panelkit.<span class="f">NewResource</span>[Post](<span class="s">"posts"</span>, <span class="s">"posts"</span>).
-    <span class="f">Field</span>(<span class="s">"title"</span>, <span class="s">"string"</span>).
-    <span class="f">Field</span>(<span class="s">"body"</span>, <span class="s">"string"</span>).
-    <span class="f">Field</span>(<span class="s">"published"</span>, <span class="s">"bool"</span>).
-    <span class="f">Field</span>(<span class="s">"category_id"</span>, <span class="s">"int"</span>).
-    <span class="f">Nullable</span>(<span class="s">"category_id"</span>).
-    <span class="f">ReadOnly</span>(<span class="s">"body"</span>).
-    <span class="f">BelongsTo</span>(<span class="s">"author"</span>, <span class="s">"authors"</span>).
-    <span class="f">BelongsTo</span>(<span class="s">"category"</span>, <span class="s">"categories"</span>).
-    <span class="f">AllowCreate</span>(<span class="s">"title"</span>, <span class="s">"body"</span>, <span class="s">"published"</span>, <span class="s">"category_id"</span>).
-    <span class="f">AllowUpdate</span>(<span class="s">"title"</span>, <span class="s">"published"</span>).
-    <span class="f">Searchable</span>(<span class="s">"title"</span>, <span class="s">"body"</span>).
-    <span class="f">PrimaryKey</span>(<span class="s">"id"</span>).
-    <span class="f">WithPolicy</span>(policy).
-    <span class="f">Build</span>()</code></pre>
-        </div>
-        <div class="grid grid-2">
-          <div class="mini-card">
-            <h4>Aturan nama field</h4>
-            <p>Field wajib <code>snake_case</code> (<code>^[a-z][a-z0-9_]*$</code>) dan unik per resource. Allowlist serta kolom pencarian harus merujuk field yang dideklarasikan — typo ditolak saat startup.</p>
-          </div>
-          <div class="mini-card">
-            <h4>Aturan relasi</h4>
-            <p><code>BelongsTo("author", "authors")</code> menerima kolom <code>author</code> atau <code>author_id</code> yang sudah dideklarasikan, nama target wajib diisi, dan nama relasi harus <code>snake_case</code>. Bila tidak cocok, error menyebut daftar relasi valid.</p>
-          </div>
-          <div class="mini-card">
-            <h4>Primary key</h4>
-            <p>Hanya satu kolom, bertipe <code>int64</code> atau <code>string</code> (pointer juga diterima). Tag <code>db:"primary"</code> dikenali; tanpa itu default <code>id</code>. Composite key ditolak sejak startup.</p>
-          </div>
-          <div class="mini-card">
-            <h4>View-only</h4>
-            <p><code>ViewOnly()</code> menandai resource seluruhnya read-only dan mengosongkan allowlist. Create/Update/Destroy mengembalikan <code>405 Method Not Allowed</code> walau lolos policy.</p>
-          </div>
-        </div>
-      </section>
+# atau pin ke versi rilis tertentu:
+go get github.com/adptra01/panelkit@v0.1.1</code></pre>
+      </div>
 
-      <section id="handler" class="section">
-        <div class="eyebrow">CRUD &amp; handler</div>
-        <h2>Semantik HTTP yang konsisten</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Method &amp; path</th><th>Perilaku</th></tr></thead>
-            <tbody>
-              <tr><td><code>GET /{prefix}/{resource}</code></td><td>List JSON. Bila tanpa parameter paginasi → array biasa. Search <code>?q=</code> memakai <code>LIKE %q%</code> pada <code>Searchable</code> (OR antar kolom).</td></tr>
-              <tr><td><code>GET /{prefix}/{resource}?paginate=cursor</code></td><td>Respons <code>CursorPage</code>: <code>{data, next_cursor, per_page, has_more}</code>, urut <code>id</code> naik, keyset <code>WhereGt("id", cursor)</code>.</td></tr>
-              <tr><td><code>GET /{prefix}/{resource}/{id}</code></td><td>Ambil satu record berdasarkan primary key. Tidak ada → <code>404</code>.</td></tr>
-              <tr><td><code>POST /{prefix}/{resource}</code></td><td>Hanya kolom <code>AllowCreate</code> dipakai; sukses <code>201</code> + objek. Tipe tidak valid → <code>422</code>.</td></tr>
-              <tr><td><code>PUT/PATCH /{prefix}/{resource}/{id}</code></td><td>Hanya kolom <code>AllowUpdate</code>; body kosong mengembalikan objek apa adanya. Tidak ada → <code>404</code>; read-only → <code>405</code>.</td></tr>
-              <tr><td><code>DELETE /{prefix}/{resource}/{id}</code></td><td>Hapus record; sukses <code>204 No Content</code>.</td></tr>
-              <tr><td><code>GET /{prefix}/codegen</code></td><td>Hanya terdaftar di env <code>local</code>/<code>dev</code>/<code>demo</code>; selain itu <code>404</code>.</td></tr>
-            </tbody>
-          </table>
+      <div class="info-grid">
+        <div class="info-card">
+          <h4>SQLite &amp; PostgreSQL</h4>
+          <p>Semua handler memakai query builder <code>go.laravel.com</code>; cocok untuk pengujian SQLite maupun produksi PostgreSQL.</p>
         </div>
-        <div class="grid grid-2">
-          <div class="mini-card">
-            <h4>Urutan pemeriksaan</h4>
-            <p>Policy → lookup record (Show/Update/Destroy) → aturan read-only. Read-only resource mengembalikan <code>405</code> setelah policy lolos, sehingga pengguna tanpa izin tetap mendapat <code>403</code>.</p>
-          </div>
-          <div class="mini-card">
-            <h4>Konversi tipe</h4>
-            <p>JSON memakai <code>json.Decoder.UseNumber()</code>. String, int, bool, <code>time.Time</code> (RFC3339 / <code>YYYY-MM-DD HH:MM:SS</code> / <code>YYYY-MM-DD</code>), dan pointer nullable didukung; field <code>time.Time</code> tanpa pointer mengabaikan nilai kosong.</p>
-          </div>
+        <div class="info-card">
+          <h4>Tanpa <code>go.work</code></h4>
+          <p>Di CI/produksi modul ditarik dari tag publik. <code>replace</code> lokal hanya untuk pengembangan berdampingan.</p>
         </div>
-      </section>
+        <div class="info-card">
+          <h4>Lisensi MIT</h4>
+          <p>Bebas dipakai untuk proyek internal maupun komersial.</p>
+        </div>
+      </div>
+    </section>
 
-      <section id="data" class="section">
-        <div class="eyebrow">Data pipeline</div>
-        <h2>Impor tahan gagal, ekspor tanpa batas memori, kursor stabil</h2>
-        <div class="code-block">
-          <div class="code-head"><span>impor CSV per-baris</span><button class="copy" data-copy='rows, err := panelkit.ParseCSV(csvText)
-if err != nil { return err }
+    <!-- ============================= QUICK START ============================= -->
+    <section class="section" id="mulai">
+      <div class="kicker">Quick start</div>
+      <h2>Dari nol sampai endpoint jalan — 5 langkah</h2>
+      <p class="lead">Ikuti langkah berurutan. Setiap blok bisa langsung disalin ke file yang disebutkan di judul blok.</p>
 
-inserted, failed, err := panelkit.ImportRows(ctx, rows, func(ctx context.Context, row []string) error {
-    return insertRecord(ctx, row)
-})
-// inserted: jumlah sukses, failed: []panelkit.RowError{Row, Message}'>Salin</button></div>
-<pre><code>rows, err := panelkit.<span class="f">ParseCSV</span>(csvText)
-<span class="k">if</span> err != <span class="k">nil</span> { <span class="k">return</span> err }
-
-inserted, failed, err := panelkit.<span class="f">ImportRows</span>(ctx, rows, <span class="k">func</span>(ctx context.Context, row []<span class="t">string</span>) <span class="t">error</span> {
-    <span class="k">return</span> <span class="f">insertRecord</span>(ctx, row)
-})
-<span class="c">// inserted: jumlah sukses, failed: []panelkit.RowError{Row, Message}</span></code></pre>
-        </div>
-        <div class="code-block">
-          <div class="code-head"><span>ekspor CSV streaming</span><button class="copy" data-copy='rows := func(yield func([]string, error) bool) {
-    for eachRow { if !yield(record, nil) { return } }
-}
-return panelkit.ExportCSV("export.csv", []string{"id", "name"}, rows)'>Salin</button></div>
-<pre><code>rows := <span class="k">func</span>(yield <span class="k">func</span>([]<span class="t">string</span>, <span class="t">error</span>) <span class="t">bool</span>) {
-    <span class="k">for</span> eachRow { <span class="k">if</span> !yield(record, <span class="k">nil</span>) { <span class="k">return</span> } }
-}
-<span class="k">return</span> panelkit.<span class="f">ExportCSV</span>(<span class="s">"export.csv"</span>, []<span class="t">string</span>{<span class="s">"id"</span>, <span class="s">"name"</span>}, rows)</code></pre>
-        </div>
-        <div class="code-block">
-          <div class="code-head"><span>paginasi kursor</span><button class="copy" data-copy='GET /admin/articles?paginate=cursor&per_page=50
-GET /admin/articles?cursor=di0xMDA&per_page=50'>Salin</button></div>
-<pre><code>GET /admin/articles?paginate=cursor&amp;per_page=50
-GET /admin/articles?cursor=<span class="s">di0xMDA</span>&amp;per_page=50</code></pre>
-        </div>
-        <ul class="checks">
-          <li><strong>SAVEPOINT per baris:</strong> baris yang ditolak host (validasi domain) di-rollback ke savepoint-nya; baris valid tetap masuk dan transaksi luar commit.</li>
-          <li><strong>Deteksi header:</strong> <code>ParseCSV</code> melewati baris pertama bila kolom pertamanya <code>code</code> atau <code>kode</code>.</li>
-          <li><strong>Cursor opaque:</strong> base64url dari <code>v1:&lt;id&gt;</code>; cursor rusak/versi salah → <code>400</code>, bukan diam-diam halaman pertama.</li>
-          <li><strong>Batas per_page:</strong> nilai &lt;= 0 memakai default 50, &gt; 500 diturunkan ke 500.</li>
-          <li><strong>Backward compatible:</strong> klien lama yang tidak mengirim parameter paginasi tetap menerima array JSON.</li>
-        </ul>
-      </section>
-
-      <section id="ops" class="section">
-        <div class="eyebrow">Operasional</div>
-        <h2>Readiness &amp; codegen gate</h2>
-        <div class="grid grid-2">
-          <div class="mini-card">
-            <h4>Readiness handler</h4>
-            <p>Pasang di route health/readiness host:</p>
-            <div class="code-block small">
-              <div class="code-head"><span>routes</span><button class="copy" data-copy='route.Get("/api/v1/ready", panelkit.Readiness(expectedMigrations))'>Salin</button></div>
-<pre><code>route.<span class="f">Get</span>(<span class="s">"/api/v1/ready"</span>, panelkit.<span class="f">Readiness</span>(expectedMigrations))</code></pre>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h3>Install modul</h3>
+            <p>Tambahkan panelkit ke <code>go.mod</code> proyek host.</p>
+            <div class="code">
+              <div class="code-head"><span class="code-file">terminal</span><button class="copy" type="button">Salin</button></div>
+<pre><code>go get github.com/adptra01/panelkit@v0.1.1</code></pre>
             </div>
-            <p>Respons <code>200</code>: <code>{"status":"ok","migrations":N}</code>. Respons <code>503</code>: <code>{"status":"unavailable","error":"database"}</code>, <code>"error":"migrations table"</code>, atau <code>{"status":"unavailable","pending":[...]}</code>.</p>
-          </div>
-          <div class="mini-card">
-            <h4>Codegen gate</h4>
-            <p><code>CodegenEnabled(cfg)</code> bernilai true hanya untuk <code>local</code>, <code>dev</code>, <code>demo</code>. Di <code>test</code>/<code>production</code> route <code>GET /codegen</code> dan <code>POST /codegen/{resource}</code> tidak didaftarkan sama sekali — bukan sekadar diblokir policy.</p>
-            <p>Ini memungkinkan host menonaktifkan route generator di produksi hanya lewat <code>APP_ENV</code>.</p>
           </div>
         </div>
-      </section>
 
-      <section id="testkit" class="section">
-        <div class="eyebrow">Testkit &amp; contoh</div>
-        <h2>Dua fixture netral sebagai kontrak kualitas</h2>
-        <div class="code-block">
-          <div class="code-head"><span>panelkittest</span><button class="copy" data-copy='func TestResourcesValid(t *testing.T) {
-    panelkittest.ValidPackage(t, admin.Package())
-    panelkittest.ErrorContains(t, err, "unknown relation", "valid relations")
-}'>Salin</button></div>
-<pre><code><span class="k">func</span> <span class="f">TestResourcesValid</span>(t *testing.T) {
-    panelkittest.<span class="f">ValidPackage</span>(t, admin.<span class="f">Package</span>())
-    panelkittest.<span class="f">ErrorContains</span>(t, err, <span class="s">"unknown relation"</span>, <span class="s">"valid relations"</span>)
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h3>Buat resource pertama</h3>
+            <p>Buat file <code>admin/resources.go</code> di proyek Anda. Struct model memakai tag <code>json</code>; field diturunkan otomatis bila tidak dideklarasikan manual.</p>
+            <div class="code">
+              <div class="code-head"><span class="code-file">admin/resources.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>package admin
+
+import (
+	"context"
+	"errors"
+
+	"github.com/adptra01/panelkit"
+)
+
+type Article struct {
+	ID       int64  `json:"id"`
+	Title    string `json:"title"`
+	Body     string `json:"body"`
+	AuthorID int64  `json:"author_id"`
+	Draft    bool   `json:"draft"`
+}
+
+// Policy dijalankan untuk aksi: viewAny, view, create, update, delete.
+// Kembalikan error untuk menolak dengan 403 Forbidden.
+func articlePolicy(ctx context.Context, action string, res *panelkit.Resource) error {
+	if action == "delete" {
+		return errors.New("hapus artikel hanya untuk admin")
+	}
+	return nil
+}
+
+func Resources() []*panelkit.Resource {
+	return []*panelkit.Resource{
+		panelkit.NewResource[Article]("articles", "articles").
+			AllowCreate("title", "body", "author_id", "draft").
+			AllowUpdate("title", "body", "draft").
+			Searchable("title", "body").
+			BelongsTo("author", "authors").
+			WithPolicy(articlePolicy).
+			Build(),
+	}
+}
+
+func Package() *panelkit.Package {
+	return panelkit.New(Resources()...) // prefix default: /panelkit
 }</code></pre>
-        </div>
-        <div class="grid grid-2">
-          <div class="mini-card">
-            <h4>examples/blog</h4>
-            <p>Authors, categories, posts. Mendemonstrasikan relasi, field nullable (<code>*int64</code>), bool, search multi-kolom, dan allowlist yang membedakan create vs update.</p>
-          </div>
-          <div class="mini-card">
-            <h4>examples/commerce</h4>
-            <p>Products, orders, order_items, invoices. Mendemonstrasikan 4 resource dengan relasi silang, angka/uang, status, dan skema yang lebih lebar.</p>
+            </div>
           </div>
         </div>
-        <p class="muted">Setiap API inti harus meyakinkan di kedua fixture. Fitur yang hanya masuk akal untuk satu industri menjadi tanggung jawab host.</p>
-      </section>
 
-      <section id="api" class="section">
-        <div class="eyebrow">Referensi API</div>
-        <h2>Permukaan publik package</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Simbol</th><th>Signature / keterangan</th></tr></thead>
-            <tbody>
-              <tr><td><code>NewResource[T]</code></td><td><code>func NewResource[T any](name, table string) *Builder[T]</code></td></tr>
-              <tr><td><code>Builder.Field</code></td><td><code>func (b *Builder[T]) Field(name, typ string) *Builder[T]</code></td></tr>
-              <tr><td><code>Builder.Nullable / ReadOnly</code></td><td>Menandai field yang sudah dideklarasikan; mengembalikan salinan builder.</td></tr>
-              <tr><td><code>Builder.AllowCreate / AllowUpdate</code></td><td><code>func (b *Builder[T]) AllowCreate(columns ...string) *Builder[T]</code></td></tr>
-              <tr><td><code>Builder.BelongsTo</code></td><td><code>func (b *Builder[T]) BelongsTo(name, target string) *Builder[T]</code></td></tr>
-              <tr><td><code>Builder.WithPolicy</code></td><td><code>func (b *Builder[T]) WithPolicy(policy Policy) *Builder[T]</code></td></tr>
-              <tr><td><code>Builder.ViewOnly / PrimaryKey / Searchable</code></td><td>Read-only total; override primary key; kolom pencarian <code>q</code>.</td></tr>
-              <tr><td><code>Builder.Build</code></td><td><code>func (b *Builder[T]) Build() *Resource</code> — finalisasi tipe model dan handler.</td></tr>
-              <tr><td><code>Package</code></td><td><code>type Package struct{ Resources []*Resource; RoutePrefix string }</code></td></tr>
-              <tr><td><code>New</code></td><td><code>func New(resources ...*Resource) *Package</code></td></tr>
-              <tr><td><code>Package.Validate</code></td><td>Validasi seluruh resource; menolak resource <code>nil</code> dan nama duplikat.</td></tr>
-              <tr><td><code>Package.Register</code></td><td><code>func (p *Package) Register(app *laravel.Registrar) error</code></td></tr>
-              <tr><td><code>CodegenEnabled</code></td><td><code>func CodegenEnabled(cfg *config.Config) bool</code></td></tr>
-              <tr><td><code>Readiness</code></td><td><code>func Readiness(expected []string) web.Handler</code></td></tr>
-              <tr><td><code>IsNotFound</code></td><td><code>func IsNotFound(err error) bool</code></td></tr>
-              <tr><td><code>EncodeCursor / DecodeCursor</code></td><td>Cursor opaque <code>v1:&lt;id&gt;</code> base64url; error untuk input tidak valid.</td></tr>
-              <tr><td><code>CursorPage[T]</code></td><td>Struct respons <code>Data</code>, <code>NextCursor</code>, <code>PerPage</code>, <code>HasMore</code>.</td></tr>
-              <tr><td><code>ParseCSV</code></td><td><code>func ParseCSV(data string) ([][]string, error)</code></td></tr>
-              <tr><td><code>ImportRows</code></td><td><code>func ImportRows(ctx, rows, insert) (int, []RowError, error)</code></td></tr>
-              <tr><td><code>RowError</code></td><td><code>struct{ Row int; Message string }</code></td></tr>
-              <tr><td><code>ExportCSV[T]</code></td><td><code>func ExportCSV[T any](filename string, header []string, rows iter.Seq2[[]string, error]) *web.Response</code></td></tr>
-              <tr><td><code>panelkittest.ValidPackage</code></td><td>Gagal tes bila <code>Package.Validate</code> error.</td></tr>
-              <tr><td><code>panelkittest.ErrorContains</code></td><td>Gagal tes bila error tidak memuat semua fragmen yang diminta.</td></tr>
-            </tbody>
-          </table>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h3>Daftarkan package di aplikasi Laravel Go</h3>
+            <p>Tambahkan <code>admin.Package()</code> ke daftar <code>Packages</code> pada options aplikasi Anda.</p>
+            <div class="code">
+              <div class="code-head"><span class="code-file">bootstrap/app.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>laravel.Options{
+	Packages: []laravel.Package{
+		admin.Package(),
+	},
+}</code></pre>
+            </div>
+            <p class="hint">Ingin prefix lain? Ganti dengan <code>&amp;panelkit.Package{Resources: admin.Resources(), RoutePrefix: "/admin"}</code>.</p>
+          </div>
         </div>
-      </section>
 
-      <section id="arsitektur" class="section">
-        <div class="eyebrow">Arsitektur</div>
-        <h2>Tiga ember keputusan &amp; kontrak stabil</h2>
-        <div class="ember-grid">
-          <div class="ember ember-1">
-            <span class="ember-tag">Ember 1</span>
-            <h3>Core panelkit</h3>
-            <p>Primitive generik untuk hampir semua aplikasi CRUD: validasi deklarasi, builder immutable, allowlist, handler CRUD, CSV savepoint/streaming, readiness, codegen gate.</p>
-          </div>
-          <div class="ember ember-2">
-            <span class="ember-tag">Ember 2</span>
-            <h3>Extension hook</h3>
-            <p>Kontrak yang dipakai host untuk aturannya sendiri: policy, validator baris impor, dan kandidat hook <code>BeforeCreate</code>/<code>BeforeSave</code>/<code>BeforeDelete</code>, aksi kustom beralasan.</p>
-          </div>
-          <div class="ember ember-3">
-            <span class="ember-tag">Ember 3</span>
-            <h3>Tetap di host</h3>
-            <p>Regulasi, protokol eksternal, algoritma industri, papan operasional, dan dokumen khusus — tidak pernah masuk panelkit, bahkan sebagai contoh.</p>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <h3>Siapkan tabel di database host</h3>
+            <p>Panelkit tidak mengelola migrasi milik host. Buat tabel yang sesuai dengan struct model Anda.</p>
+            <div class="code">
+              <div class="code-head"><span class="code-file">contoh SQL (PostgreSQL)</span><button class="copy" type="button">Salin</button></div>
+<pre><code>CREATE TABLE IF NOT EXISTS articles (
+	id        BIGSERIAL PRIMARY KEY,
+	title     TEXT NOT NULL,
+	body      TEXT NOT NULL DEFAULT '',
+	author_id BIGINT NOT NULL,
+	draft     BOOLEAN NOT NULL DEFAULT TRUE
+);</code></pre>
+            </div>
           </div>
         </div>
-        <div class="code-block">
-          <div class="code-head"><span>arah ketergantungan</span></div>
+
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <h3>Jalankan dan coba endpoint</h3>
+            <p>Semua route berada di bawah middleware <code>auth.Authenticate</code>. Contoh request &amp; bentuk respons:</p>
+            <div class="tabs" data-tabs>
+              <div class="tab-bar" role="tablist" aria-label="Contoh request">
+                <button class="tab active" role="tab" aria-selected="true" data-tab="t-create">POST buat</button>
+                <button class="tab" role="tab" aria-selected="false" data-tab="t-list">GET daftar</button>
+                <button class="tab" role="tab" aria-selected="false" data-tab="t-show">GET detail</button>
+              </div>
+              <div class="tab-panel active" id="t-create">
+                <div class="code">
+                  <div class="code-head"><span class="code-file">request + response</span><button class="copy" type="button">Salin</button></div>
+<pre><code>curl -X POST http://localhost:8000/panelkit/articles \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}'
+
+HTTP/1.1 201 Created
+{"id":1,"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}</code></pre>
+                </div>
+              </div>
+              <div class="tab-panel" id="t-list">
+                <div class="code">
+                  <div class="code-head"><span class="code-file">request + response</span><button class="copy" type="button">Salin</button></div>
+<pre><code>curl 'http://localhost:8000/panelkit/articles?q=halo'
+
+HTTP/1.1 200 OK
+[{"id":1,"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}]</code></pre>
+                </div>
+              </div>
+              <div class="tab-panel" id="t-show">
+                <div class="code">
+                  <div class="code-head"><span class="code-file">request + response</span><button class="copy" type="button">Salin</button></div>
+<pre><code>curl http://localhost:8000/panelkit/articles/1
+
+HTTP/1.1 200 OK
+{"id":1,"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}</code></pre>
+                </div>
+              </div>
+            </div>
+            <div class="callout callout-ok">
+              <strong>Selesai!</strong> Resource Anda sudah melayani list, pencarian, create, detail, update, dan delete JSON dengan allowlist dan policy aktif.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= KOMPONEN OVERVIEW ============================= -->
+    <section class="section" id="komponen">
+      <div class="kicker">Komponen</div>
+      <h2>Ringkasan semua komponen</h2>
+      <p class="lead">Klik kartu untuk melompat ke detail, contoh kode siap tempel, dan bentuk responsnya.</p>
+      <div class="component-grid">
+        <a class="component-card" href="#resource-builder">
+          <span class="cc-icon">RB</span>
+          <h3>Resource Builder</h3>
+          <p>Builder immutable &amp; generic dengan validasi fail-fast saat startup.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#field">
+          <span class="cc-icon">FD</span>
+          <h3>Field &amp; Tipe Data</h3>
+          <p>Deklarasi manual atau turunkan otomatis dari tag <code>json</code> struct.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#allowlist">
+          <span class="cc-icon">AL</span>
+          <h3>Allowlist</h3>
+          <p>AllowCreate/AllowUpdate mencegah mass-assignment; ViewOnly untuk resource read-only.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#relasi">
+          <span class="cc-icon">RL</span>
+          <h3>Relasi</h3>
+          <p>BelongsTo dengan diagnosa typo yang menyebut kandidat relasi valid.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#policy">
+          <span class="cc-icon">PL</span>
+          <h3>Policy</h3>
+          <p>Hook otorisasi per aksi; error otomatis menjadi 403 Forbidden.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#crud">
+          <span class="cc-icon">CR</span>
+          <h3>CRUD JSON</h3>
+          <p>5 route per resource: index, show, create, update, delete + semantik status benar.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#kursor">
+          <span class="cc-icon">PG</span>
+          <h3>Paginasi Kursor</h3>
+          <p>Keyset pagination via cursor opaque, opsional dan backward-compatible.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#impor">
+          <span class="cc-icon">IM</span>
+          <h3>Impor CSV</h3>
+          <p>Transaksi luar + SAVEPOINT per baris; baris gagal dilaporkan bernomor.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#ekspor">
+          <span class="cc-icon">EX</span>
+          <h3>Ekspor CSV</h3>
+          <p>Streaming langsung ke response, memori konstan untuk data besar.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#readiness">
+          <span class="cc-icon">RD</span>
+          <h3>Readiness Probe</h3>
+          <p>200 hanya bila DB sehat dan semua migrasi host sudah berjalan; 503 jika tertinggal.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#codegen">
+          <span class="cc-icon">CG</span>
+          <h3>Codegen Gate</h3>
+          <p>Route scaffolding hanya ada di local/dev/demo; 404 di produksi.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+        <a class="component-card" href="#testkit">
+          <span class="cc-icon">TK</span>
+          <h3>Testkit &amp; Contoh</h3>
+          <p>Helper <code>panelkittest</code> + dua fixture netral: blog dan commerce.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============================= RESOURCE BUILDER ============================= -->
+    <section class="section" id="resource-builder">
+      <div class="kicker">Komponen 01</div>
+      <h2>Resource Builder</h2>
+      <p class="lead"><code>NewResource[T](name, table)</code> membuat builder immutable. Setiap method mengembalikan salinan, sehingga deklarasi parsial aman dibagikan.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Contoh rantai lengkap — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">admin/post_resource.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>post := panelkit.NewResource[Post]("posts", "posts").
+	Field("title", "string").
+	Field("body", "string").
+	Field("status", "string").
+	Field("published", "bool").
+	Field("category_id", "int").
+	Nullable("category_id").
+	ReadOnly("body").
+	BelongsTo("author", "authors").
+	BelongsTo("category", "categories").
+	AllowCreate("title", "body", "status", "category_id", "published").
+	AllowUpdate("title", "status", "published").
+	Searchable("title", "body").
+	PrimaryKey("id").
+	WithPolicy(postPolicy).
+	Build()</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Jika ada kesalahan deklarasi</h4>
+          <p><code>Package.Register</code> memanggil <code>Validate()</code> sebelum route dipasang, sehingga aplikasi gagal start dengan pesan jelas:</p>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">startup error</span></div>
+<pre><code>panelkit: resource posts: unknown relation "autor" (valid relations: author, category)</code></pre>
+          </div>
+          <h4>Aturan validasi</h4>
+          <ul class="clean-list">
+            <li>Nama resource unik; resource <code>nil</code> ditolak.</li>
+            <li>Field wajib <code>snake_case</code> dan unik per resource.</li>
+            <li>Primary key tunggal bertipe <code>int64</code> atau <code>string</code> (composite ditolak).</li>
+            <li>Kolom di <code>AllowCreate</code>, <code>AllowUpdate</code>, <code>Searchable</code> harus sudah dideklarasikan.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= FIELD ============================= -->
+    <section class="section" id="field">
+      <div class="kicker">Komponen 02</div>
+      <h2>Field &amp; tipe data</h2>
+      <p class="lead">Anda bisa mendeklarasikan field manual dengan <code>Field()</code>, atau membiarkan panelkit menurunkannya dari tag <code>json</code> struct model.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Turunkan otomatis dari struct — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">admin/product_resource.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>import "time"
+
+type Product struct {
+	ID          int64     `json:"id"`
+	SKU         string    `json:"sku"`
+	Name        string    `json:"name"`
+	PriceCents  int64     `json:"price_cents"`
+	CategoryID  *int64    `json:"category_id"`
+	Active      bool      `json:"active"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// Tanpa Field(): field diturunkan dari json tag.
+product := panelkit.NewResource[Product]("products", "products").
+	AllowCreate("sku", "name", "price_cents", "category_id", "active").
+	AllowUpdate("name", "price_cents", "active").
+	Searchable("sku", "name").
+	Build()</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Pemetaan tipe Go → field</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tipe Go</th><th>Hasil</th></tr></thead>
+              <tbody>
+                <tr><td><code>string</code></td><td>string</td></tr>
+                <tr><td><code>int*</code>, <code>uint*</code></td><td>int</td></tr>
+                <tr><td><code>bool</code></td><td>bool</td></tr>
+                <tr><td><code>time.Time</code></td><td>datetime</td></tr>
+                <tr><td>pointer <code>*T</code></td><td>nullable</td></tr>
+                <tr><td><code>id</code></td><td>otomatis ReadOnly</td></tr>
+                <tr><td><code>created_at</code>, <code>updated_at</code></td><td>dilewati</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint">Konversi input mengikuti tipe field struct: int, string, bool, dan <code>time.Time</code> (RFC3339, <code>YYYY-MM-DD HH:MM:SS</code>, atau <code>YYYY-MM-DD</code>). Nilai bertipe salah menghasilkan <code>422</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= ALLOWLIST ============================= -->
+    <section class="section" id="allowlist">
+      <div class="kicker">Komponen 03</div>
+      <h2>Allowlist &amp; keamanan mass-assignment</h2>
+      <p class="lead">Hanya kolom yang ada di allowlist yang boleh ditulis lewat request. Kolom di luar allowlist diabaikan, bukan ditolak.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>ViewOnly untuk tabel audit — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">admin/audit_resource.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>audit := panelkit.NewResource[AuditLog]("audit-logs", "audit_logs").
+	Searchable("action", "entity").
+	ViewOnly(). // read-only total: Create/Update/Destroy → 405
+	Build()
+
+// Resource normal dengan allowlist terpisah:
+article := panelkit.NewResource[Article]("articles", "articles").
+	AllowCreate("title", "body", "author_id"). // author_id hanya saat create
+	AllowUpdate("title", "body").             // author_id tidak bisa diubah
+	Build()</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Bentuk penolakan</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">405 Method Not Allowed</span><span class="output-note">POST /panelkit/audit-logs</span></div>
+<pre><code>HTTP/1.1 405 Method Not Allowed</code></pre>
+          </div>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill warn">422 Unprocessable Entity</span><span class="output-note">tipe field salah</span></div>
+<pre><code>{"error":"column published: expected boolean"}</code></pre>
+          </div>
+          <ul class="clean-list">
+            <li>Tanpa allowlist eksplisit, panelkit memakai semua field non-readonly, non-sensitive, dan bukan primary key.</li>
+            <li>Field <code>ReadOnly</code> dan <code>Sensitive</code> tidak pernah ditulis lewat CRUD.</li>
+            <li>Kolom yang tidak dikirim pada update akan dibiarkan apa adanya.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= RELASI ============================= -->
+    <section class="section" id="relasi">
+      <div class="kicker">Komponen 04</div>
+      <h2>Relasi</h2>
+      <p class="lead"><code>BelongsTo(name, target)</code> mendeklarasikan edge belongs-to untuk validasi dan metadata resource.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Deklarasi relasi — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">admin/order_resource.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>type OrderItem struct {
+	ID        int64 `json:"id"`
+	OrderID   int64 `json:"order_id"`
+	ProductID int64 `json:"product_id"`
+	Quantity  int64 `json:"quantity"`
+}
+
+item := panelkit.NewResource[OrderItem]("order-items", "order_items").
+	BelongsTo("order", "orders").   // mencari kolom order atau order_id
+	BelongsTo("product", "products").
+	AllowCreate("order_id", "product_id", "quantity").
+	AllowUpdate("quantity").
+	Build()</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Aturan &amp; diagnosa</h4>
+          <ul class="clean-list">
+            <li>Kolom pendukung harus ada: <code>name</code> atau <code>name_id</code> yang dideklarasikan pada resource.</li>
+            <li>Nama relasi wajib <code>snake_case</code> dan target tidak boleh kosong.</li>
+            <li>Jika typo, error startup menyebut kandidat kolom <code>*_id</code> yang valid.</li>
+          </ul>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">startup error</span></div>
+<pre><code>panelkit: resource order_items: unknown relation "prodct" (valid relations: order, product)</code></pre>
+          </div>
+          <p class="hint">Relasi adalah metadata deklaratif: handler JSON mengembalikan baris tabel resource apa adanya. Query join/eager-load tetap tanggung jawab host.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= POLICY ============================= -->
+    <section class="section" id="policy">
+      <div class="kicker">Komponen 05</div>
+      <h2>Policy (otorisasi)</h2>
+      <p class="lead">Policy adalah fungsi <code>func(ctx, action, resource) error</code>. Error apa pun dipetakan ke <code>403 Forbidden</code>.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Policy berbasis peran — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">admin/policy.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>func invoicePolicy(ctx context.Context, action string, res *panelkit.Resource) error {
+	user, ok := auth.User(ctx) // API auth host Anda
+	if !ok {
+		return errors.New("belum login")
+	}
+	switch action {
+	case "viewAny", "view":
+		return nil
+	case "create", "update":
+		if !hasRole(user, "CASHIER", "ADMIN") {
+			return errors.New("forbidden")
+		}
+		return nil
+	case "delete":
+		if !hasRole(user, "ADMIN") {
+			return errors.New("forbidden")
+		}
+		return nil
+	}
+	return errors.New("aksi tidak dikenal")
+}
+
+invoice := panelkit.NewResource[Invoice]("invoices", "invoices").
+	AllowCreate("order_id", "amount_cents", "status").
+	AllowUpdate("status").
+	WithPolicy(invoicePolicy).
+	Build()</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Aksi yang dikirim ke policy</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Endpoint</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td><code>GET /{resource}</code></td><td><code>viewAny</code></td></tr>
+                <tr><td><code>GET /{resource}/{id}</code></td><td><code>view</code></td></tr>
+                <tr><td><code>POST /{resource}</code></td><td><code>create</code></td></tr>
+                <tr><td><code>PUT/PATCH /{resource}/{id}</code></td><td><code>update</code></td></tr>
+                <tr><td><code>DELETE /{resource}/{id}</code></td><td><code>delete</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">403 Forbidden</span></div>
+<pre><code>HTTP/1.1 403 Forbidden</code></pre>
+          </div>
+          <p class="hint">Tanpa policy, resource terbuka untuk semua user yang lolos middleware autentikasi. Pasang policy pada resource sensitif.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= CRUD ============================= -->
+    <section class="section" id="crud">
+      <div class="kicker">Komponen 06</div>
+      <h2>Routing &amp; handler CRUD</h2>
+      <p class="lead">Setiap resource otomatis mendapat 5 route JSON di bawah prefix package (default <code>/panelkit</code>) dan middleware <code>auth.Authenticate</code>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method &amp; path</th><th>Perilaku</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /panelkit/{resource}</code></td><td>List JSON; <code>?q=</code> mencari LIKE pada <code>Searchable</code></td><td>200</td></tr>
+            <tr><td><code>GET /panelkit/{resource}/{id}</code></td><td>Ambil satu baris berdasarkan primary key</td><td>200 / 404</td></tr>
+            <tr><td><code>POST /panelkit/{resource}</code></td><td>Buat baris dari kolom <code>AllowCreate</code> (JSON atau form)</td><td>201 / 422</td></tr>
+            <tr><td><code>PUT/PATCH /panelkit/{resource}/{id}</code></td><td>Update kolom <code>AllowUpdate</code>; body kosong → objek apa adanya</td><td>200 / 404 / 405</td></tr>
+            <tr><td><code>DELETE /panelkit/{resource}/{id}</code></td><td>Hapus baris</td><td>204 / 404 / 405</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h4>Semua operasi dalam satu blok curl</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">terminal — siap tempel</span><button class="copy" type="button">Salin</button></div>
+<pre><code>BASE=http://localhost:8000/panelkit/articles
+
+# List + cari
+curl "$BASE?q=halo"
+
+# Detail (404 bila tidak ada)
+curl "$BASE/1"
+
+# Buat (201)
+curl -X POST "$BASE" -H 'Content-Type: application/json' \
+  -d '{"title":"Halo","body":"Isi","author_id":1,"draft":true}'
+
+# Update (PUT atau PATCH)
+curl -X PATCH "$BASE/1" -H 'Content-Type: application/json' \
+  -d '{"title":"Judul baru","draft":false}'
+
+# Hapus (204)
+curl -X DELETE "$BASE/1"</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Input JSON / form &amp; konversi</h4>
+          <ul class="clean-list">
+            <li><code>Content-Type: application/json</code> memakai decoder dengan <code>UseNumber()</code>; selain itu dibaca sebagai form-urlencoded.</li>
+            <li>Nilai dikonversi sesuai tipe field struct; gagal konversi → <code>422</code> dengan pesan kolom.</li>
+            <li><code>PUT</code> dan <code>PATCH</code> sama-sama memanggil handler update.</li>
+            <li>Route tak dikenal di dalam group web mengembalikan <code>404</code> (JSON untuk <code>Accept: application/json</code>).</li>
+          </ul>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill ok">201 Created</span></div>
+<pre><code>{"id":1,"title":"Halo","body":"Isi","author_id":1,"draft":true}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= KURSOR ============================= -->
+    <section class="section" id="kursor">
+      <div class="kicker">Komponen 07</div>
+      <h2>Paginasi kursor</h2>
+      <p class="lead">Aktif hanya saat diminta lewat query. Tanpa parameter paginasi, respons tetap array JSON biasa agar kompatibel dengan klien lama.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Cara memanggil — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">terminal</span><button class="copy" type="button">Salin</button></div>
+<pre><code># Halaman pertama
+curl 'http://localhost:8000/panelkit/articles?paginate=cursor&per_page=2'
+
+# Halaman berikutnya: kirim next_cursor
+curl 'http://localhost:8000/panelkit/articles?cursor=djE6Mg&per_page=2'</code></pre>
+          </div>
+          <p class="hint">Cursor juga aktif bila mengirim <code>cursor</code> atau <code>per_page</code> saja. <code>per_page</code> default 50, nilai &gt;500 dibatasi 500, nilai &lt;=0 memakai default.</p>
+        </div>
+        <div>
+          <h4>Bentuk respons</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill ok">200 OK</span><span class="output-note">GET ?paginate=cursor</span></div>
+<pre><code>{
+  "data": [
+    {"id": 1, "title": "Halo", "body": "Isi", "author_id": 1, "draft": true},
+    {"id": 2, "title": "Kedua", "body": "Isi", "author_id": 1, "draft": false}
+  ],
+  "next_cursor": "djE6Mg",
+  "per_page": 2,
+  "has_more": true
+}</code></pre>
+          </div>
+          <ul class="clean-list">
+            <li>Keyset pagination: <code>WHERE id &gt; cursor ORDER BY id LIMIT per_page+1</code>.</li>
+            <li>Cursor opaque base64url dari <code>v1:&lt;id&gt;</code>; cursor rusak → <code>400</code>.</li>
+            <li><code>next_cursor</code> kosong dan <code>has_more=false</code> di halaman terakhir.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h4>Encode/decode manual — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">handler kustom</span><button class="copy" type="button">Salin</button></div>
+<pre><code>cursor := panelkit.EncodeCursor(lastID) // "djE6Mg"
+
+id, err := panelkit.DecodeCursor(cursor)
+if err != nil {
+	return web.JSON(map[string]string{"error": "invalid cursor"}).
+		WithStatus(http.StatusBadRequest)
+}</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Tipe respons</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">golang</span><button class="copy" type="button">Salin</button></div>
+<pre><code>type CursorPage[T any] struct {
+	Data       []T    `json:"data"`
+	NextCursor string `json:"next_cursor,omitempty"`
+	PerPage    int    `json:"per_page"`
+	HasMore    bool   `json:"has_more"`
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= IMPOR ============================= -->
+    <section class="section" id="impor">
+      <div class="kicker">Komponen 08</div>
+      <h2>Impor CSV tahan gagal</h2>
+      <p class="lead"><code>ImportRows</code> menjalankan impor dalam transaksi luar dan membungkus tiap baris dengan SAVEPOINT. Baris gagal di-rollback sendiri; baris valid tetap tersimpan.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Handler impor lengkap — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">handler/import.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+
+	"github.com/adptra01/panelkit"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+)
+
+func ImportProducts(r *web.Request) *web.Response {
+	rows, err := panelkit.ParseCSV(r.FormValue("csv"))
+	if err != nil {
+		return web.JSON(map[string]string{"error": err.Error()}).
+			WithStatus(http.StatusBadRequest)
+	}
+
+	inserted, failed, err := panelkit.ImportRows(r, rows,
+		func(ctx context.Context, row []string) error {
+			if len(row) < 3 {
+				return errors.New("butuh 3 kolom: sku,nama,harga")
+			}
+			price, err := strconv.ParseInt(row[2], 10, 64)
+			if err != nil {
+				return fmt.Errorf("harga tidak valid")
+			}
+			product := Product{SKU: row[0], Name: row[1], PriceCents: price}
+			return model.Create(ctx, &product)
+		})
+	if err != nil {
+		return web.JSON(map[string]string{"error": err.Error()}).
+			WithStatus(http.StatusInternalServerError)
+	}
+	return web.JSON(map[string]any{"inserted": inserted, "failed": failed})
+}</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Bentuk respons</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill ok">200 OK</span><span class="output-note">2 valid, 1 ditolak</span></div>
+<pre><code>{
+  "inserted": 2,
+  "failed": [
+    {"row": 3, "message": "harga tidak valid"}
+  ]
+}</code></pre>
+          </div>
+          <h4>Aturan parser</h4>
+          <ul class="clean-list">
+            <li><code>ParseCSV</code> mendeteksi header bila kolom pertama <code>code</code> atau <code>kode</code>, lalu melewatinya.</li>
+            <li>Nomor baris pada <code>RowError</code> dihitung dari baris data (mulai 1).</li>
+            <li><code>ImportRows</code> mengembalikan <code>(inserted int, failed []RowError, err error)</code>.</li>
+            <li>Bila transaksi luar gagal, hasil = <code>0</code> dan error dikembalikan.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= EKSPOR ============================= -->
+    <section class="section" id="ekspor">
+      <div class="kicker">Komponen 09</div>
+      <h2>Ekspor CSV streaming</h2>
+      <p class="lead"><code>ExportCSV</code> menulis baris dari iterator <code>iter.Seq2[[]string, error]</code> langsung ke writer response — memori konstan walau data jutaan baris.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Handler ekspor — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">handler/export.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>import (
+	"strconv"
+
+	"github.com/adptra01/panelkit"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+)
+
+func ExportProducts(r *web.Request) *web.Response {
+	rows := func(yield func([]string, error) bool) {
+		products, err := model.Query[Product]().OrderBy("id").Get(r)
+		if err != nil {
+			yield(nil, err)
+			return
+		}
+		for _, p := range products {
+			row := []string{
+				strconv.FormatInt(p.ID, 10),
+				p.SKU,
+				p.Name,
+				strconv.FormatInt(p.PriceCents, 10),
+			}
+			if !yield(row, nil) {
+				return
+			}
+		}
+	}
+	return panelkit.ExportCSV("products.csv",
+		[]string{"id", "sku", "name", "price_cents"}, rows)
+}</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Bentuk respons</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill ok">200 OK</span><span class="output-note">text/csv</span></div>
+<pre><code>HTTP/1.1 200 OK
+Content-Type: text/csv; charset=utf-8
+Content-Disposition: attachment; filename="products.csv"
+
+id,sku,name,price_cents
+1,SKU-001,Kopi Arabika,45000
+2,SKU-002,Teh Hijau,30000</code></pre>
+          </div>
+          <ul class="clean-list">
+            <li>Header CSV opsional; isi slice kosong untuk melewati header.</li>
+            <li>Writer di-flush di akhir dan error flush dikembalikan.</li>
+            <li>Error dari iterator/pengiriman baris menghentikan stream dengan error.</li>
+            <li>Contoh di atas memakai <code>model.Query</code> agar ringkas; untuk dataset sangat besar, ganti sumbernya dengan iterator cursor/keyset agar memori tetap konstan.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= READINESS ============================= -->
+    <section class="section" id="readiness">
+      <div class="kicker">Komponen 10</div>
+      <h2>Readiness probe</h2>
+      <p class="lead"><code>Readiness(expected)</code> mengecek koneksi database (<code>SELECT 1</code>) dan memastikan seluruh migrasi host yang disebut sudah tercatat di tabel <code>migrations</code>.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Pasang di route host — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">routes/api.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>func API(route *routing.Router, cfg *config.Config) {
+	names := make([]string, 0, len(migrations.All))
+	for _, m := range migrations.All {
+		names = append(names, m.Name)
+	}
+	route.Get("/v1/ready", panelkit.Readiness(names))
+}</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Bentuk respons</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill ok">200 OK</span><span class="output-note">siap melayani</span></div>
+<pre><code>{"migrations": 9, "status": "ok"}</code></pre>
+          </div>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">503 Service Unavailable</span><span class="output-note">migrasi tertinggal</span></div>
+<pre><code>{"pending": ["2026_01_03_000001_workflow_attempts"], "status": "unavailable"}</code></pre>
+          </div>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill warn">503 Service Unavailable</span><span class="output-note">database / tabel migrations bermasalah</span></div>
+<pre><code>{"error": "database", "status": "unavailable"}
+{"error": "migrations table", "status": "unavailable"}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= CODEGEN ============================= -->
+    <section class="section" id="codegen">
+      <div class="kicker">Komponen 11</div>
+      <h2>Codegen gate</h2>
+      <p class="lead">Route scaffolding generator hanya didaftarkan di lingkungan <code>local</code>, <code>dev</code>, dan <code>demo</code>. Di <code>test</code> dan <code>production</code> route tidak ada sama sekali (404), bukan sekadar diblokir policy.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Cek dari kode host — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">bootstrap/app.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>// Route yang didaftarkan package saat CodegenEnabled(cfg) == true:
+//   GET  /panelkit/codegen
+//   POST /panelkit/codegen/{resource}
+//
+// Anda juga bisa memeriksa dari kode host:
+if panelkit.CodegenEnabled(cfg) {
+	// aktif hanya di local/dev/demo
+}</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Bentuk respons per environment</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill ok">local / dev / demo</span></div>
+<pre><code>GET /panelkit/codegen
+200 OK
+{"status":"available"}</code></pre>
+          </div>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">test / production</span></div>
+<pre><code>GET /panelkit/codegen
+404 Not Found</code></pre>
+          </div>
+          <p class="hint"><code>APP_ENV</code> dibaca dari konfigurasi aplikasi (<code>cfg.App.Env</code>), tanpa perlu flag tambahan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= TESTKIT ============================= -->
+    <section class="section" id="testkit">
+      <div class="kicker">Komponen 12</div>
+      <h2>Testkit &amp; contoh referensi</h2>
+      <p class="lead">Paket <code>panelkittest</code> menyediakan assertion kecil untuk tes resource di aplikasi host. Dua fixture netral di <code>examples/</code> menjadi kontrak kualitas setiap API inti.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Tes resource — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">admin/resources_test.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>package admin_test
+
+import (
+	"testing"
+
+	"github.com/adptra01/panelkit"
+	"github.com/adptra01/panelkit/panelkittest"
+	"myapp/admin"
+)
+
+func TestResourcesValid(t *testing.T) {
+	panelkittest.ValidPackage(t, admin.Package())
+
+	bad := panelkit.NewResource[admin.Post]("posts", "posts").
+		BelongsTo("autor", "authors"). // typo disengaja
+		Build()
+	panelkittest.ErrorContains(t, bad.Validate(),
+		"unknown relation", "valid relations")
+}</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Dua contoh netral</h4>
+          <div class="example-list">
+            <div class="example-item">
+              <strong><code>examples/blog</code></strong>
+              <p>Authors, categories, posts — relasi, field nullable (<code>*int64</code>), bool, search multi-kolom, allowlist create vs update.</p>
+            </div>
+            <div class="example-item">
+              <strong><code>examples/commerce</code></strong>
+              <p>Products, orders, order_items, invoices — 4 resource dengan relasi silang, angka/uang, dan status.</p>
+            </div>
+          </div>
+          <h4 style="margin-top:18px">Helper tersedia</h4>
+          <ul class="clean-list">
+            <li><code>panelkittest.ValidPackage(t, pkg)</code> — gagal tes bila validasi package error.</li>
+            <li><code>panelkittest.ErrorContains(t, err, "fragmen", ...)</code> — gagal bila error tidak memuat semua fragmen.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= REFERENSI API ============================= -->
+    <section class="section" id="referensi">
+      <div class="kicker">Referensi</div>
+      <h2>Referensi API publik</h2>
+      <p class="lead">Seluruh simbol yang dapat diimpor dari <code>github.com/adptra01/panelkit</code>.</p>
+
+      <h3>Resource builder</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Simbol</th><th>Signature</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            <tr><td><code>NewResource[T]</code></td><td><code>func NewResource[T any](name, table string) *Builder[T]</code></td><td>Mulai deklarasi resource.</td></tr>
+            <tr><td><code>Builder.Field</code></td><td><code>func (b *Builder[T]) Field(name, typ string) *Builder[T]</code></td><td>Tambah field manual.</td></tr>
+            <tr><td><code>Builder.Nullable</code></td><td><code>func (b *Builder[T]) Nullable(name string) *Builder[T]</code></td><td>Tandai field nullable.</td></tr>
+            <tr><td><code>Builder.ReadOnly</code></td><td><code>func (b *Builder[T]) ReadOnly(name string) *Builder[T]</code></td><td>Field tidak bisa ditulis lewat CRUD.</td></tr>
+            <tr><td><code>Builder.AllowCreate</code></td><td><code>func (b *Builder[T]) AllowCreate(columns ...string) *Builder[T]</code></td><td>Allowlist kolom create.</td></tr>
+            <tr><td><code>Builder.AllowUpdate</code></td><td><code>func (b *Builder[T]) AllowUpdate(columns ...string) *Builder[T]</code></td><td>Allowlist kolom update.</td></tr>
+            <tr><td><code>Builder.BelongsTo</code></td><td><code>func (b *Builder[T]) BelongsTo(name, target string) *Builder[T]</code></td><td>Deklarasi relasi belongs-to.</td></tr>
+            <tr><td><code>Builder.WithPolicy</code></td><td><code>func (b *Builder[T]) WithPolicy(policy Policy) *Builder[T]</code></td><td>Pasang fungsi otorisasi.</td></tr>
+            <tr><td><code>Builder.ViewOnly</code></td><td><code>func (b *Builder[T]) ViewOnly() *Builder[T]</code></td><td>Resource read-only total.</td></tr>
+            <tr><td><code>Builder.PrimaryKey</code></td><td><code>func (b *Builder[T]) PrimaryKey(columns ...string) *Builder[T]</code></td><td>Override primary key (tunggal).</td></tr>
+            <tr><td><code>Builder.Searchable</code></td><td><code>func (b *Builder[T]) Searchable(columns ...string) *Builder[T]</code></td><td>Kolom yang dicari lewat <code>?q=</code>.</td></tr>
+            <tr><td><code>Builder.Build</code></td><td><code>func (b *Builder[T]) Build() *Resource</code></td><td>Finalisasi resource + handler.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Package &amp; routing</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Simbol</th><th>Signature</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            <tr><td><code>Package</code></td><td><code>type Package struct { Resources []*Resource; RoutePrefix string }</code></td><td>Package yang di-mount ke Laravel Go.</td></tr>
+            <tr><td><code>New</code></td><td><code>func New(resources ...*Resource) *Package</code></td><td>Buat package dari daftar resource.</td></tr>
+            <tr><td><code>Package.Prefix</code></td><td><code>func (p *Package) Prefix() string</code></td><td>Prefix ternormalisasi (default <code>/panelkit</code>).</td></tr>
+            <tr><td><code>Package.Validate</code></td><td><code>func (p *Package) Validate() error</code></td><td>Validasi semua resource (fail-fast).</td></tr>
+            <tr><td><code>Package.Register</code></td><td><code>func (p *Package) Register(app *laravel.Registrar) error</code></td><td>Validasi lalu mount route.</td></tr>
+            <tr><td><code>CodegenEnabled</code></td><td><code>func CodegenEnabled(cfg *config.Config) bool</code></td><td>True hanya untuk local/dev/demo.</td></tr>
+            <tr><td><code>Resource.Authorize</code></td><td><code>func (r *Resource) Authorize(ctx context.Context, action string) error</code></td><td>Jalankan policy resource.</td></tr>
+            <tr><td><code>Resource.Validate</code></td><td><code>func (r *Resource) Validate() error</code></td><td>Validasi satu resource.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Data, streaming &amp; kesiapan</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Simbol</th><th>Signature</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            <tr><td><code>Readiness</code></td><td><code>func Readiness(expected []string) web.Handler</code></td><td>Probe DB + migrasi (200/503).</td></tr>
+            <tr><td><code>IsNotFound</code></td><td><code>func IsNotFound(err error) bool</code></td><td>Cek sentinel not-found framework.</td></tr>
+            <tr><td><code>CursorPage[T]</code></td><td><code>struct { Data []T; NextCursor string; PerPage int; HasMore bool }</code></td><td>Bentuk respons paginasi kursor.</td></tr>
+            <tr><td><code>EncodeCursor</code></td><td><code>func EncodeCursor(id int64) string</code></td><td>Encode ID menjadi cursor opaque.</td></tr>
+            <tr><td><code>DecodeCursor</code></td><td><code>func DecodeCursor(raw string) (int64, error)</code></td><td>Decode cursor; error bila tidak valid.</td></tr>
+            <tr><td><code>ParseCSV</code></td><td><code>func ParseCSV(data string) ([][]string, error)</code></td><td>Parse CSV + deteksi header.</td></tr>
+            <tr><td><code>ImportRows</code></td><td><code>func ImportRows(ctx, rows, insert) (int, []RowError, error)</code></td><td>Impor transaksi + SAVEPOINT per baris.</td></tr>
+            <tr><td><code>RowError</code></td><td><code>struct { Row int; Message string }</code></td><td>Error satu baris impor.</td></tr>
+            <tr><td><code>ExportCSV[T]</code></td><td><code>func ExportCSV[T any](filename string, header []string, rows iter.Seq2[[]string, error]) *web.Response</code></td><td>Ekspor CSV streaming.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Testkit</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Simbol</th><th>Signature</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            <tr><td><code>ValidPackage</code></td><td><code>func ValidPackage(t *testing.T, pkg *panelkit.Package)</code></td><td>Gagal tes bila package tidak valid.</td></tr>
+            <tr><td><code>ErrorContains</code></td><td><code>func ErrorContains(t *testing.T, err error, wanted ...string)</code></td><td>Gagal tes bila error tidak memuat fragmen.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================= ARSITEKTUR ============================= -->
+    <section class="section" id="arsitektur">
+      <div class="kicker">Arsitektur</div>
+      <h2>Tiga ember keputusan &amp; kontrak stabil</h2>
+      <p class="lead">Aturan ini menjaga panelkit tetap kecil, netral industri, dan bisa dipakai blog, toko online, SaaS, ERP, maupun internal tool.</p>
+
+      <div class="ember-grid">
+        <div class="ember ember-1">
+          <span class="ember-tag">Ember 1</span>
+          <h3>Core panelkit</h3>
+          <p>Primitive generik untuk hampir semua aplikasi CRUD: validasi startup, builder immutable, allowlist, handler CRUD, CSV savepoint/streaming, cursor pagination, readiness, codegen gate.</p>
+        </div>
+        <div class="ember ember-2">
+          <span class="ember-tag">Ember 2</span>
+          <h3>Extension hook</h3>
+          <p>Kontrak untuk aturan host: policy, validator baris impor, dan kandidat hook <code>BeforeCreate</code>/<code>BeforeSave</code>/<code>BeforeDelete</code>, aksi kustom beralasan.</p>
+        </div>
+        <div class="ember ember-3">
+          <span class="ember-tag">Ember 3</span>
+          <h3>Tetap di host</h3>
+          <p>Regulasi, protokol eksternal, algoritma industri, papan operasional, dan dokumen khusus — tidak pernah masuk panelkit, bahkan sebagai contoh.</p>
+        </div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="code-file">arah ketergantungan</span><button class="copy" type="button">Salin</button></div>
 <pre><code>host application  →  panelkit  →  go.laravel.com</code></pre>
-        </div>
-        <ul class="checks">
-          <li><strong>Builder immutable</strong> — jangan simpan state request pada singleton resource.</li>
-          <li><strong>Satu resource = satu tabel = satu primary key</strong> — composite key ditolak saat startup.</li>
-          <li><strong>Update/Destroy ID tidak ada → 404</strong>, bukan upsert diam-diam.</li>
-          <li><strong>Field sensitif tidak otomatis terekspos</strong> — host mengatur JSON tag dan allowlist.</li>
-          <li><strong>Perubahan perilaku wajib tercermin</strong> di tes <code>examples/blog</code> atau <code>examples/commerce</code>.</li>
-        </ul>
-      </section>
+      </div>
 
-      <section id="kualitas" class="section">
-        <div class="eyebrow">Kualitas &amp; CI</div>
-        <h2>Gerbang otomatis di setiap push</h2>
-        <div class="grid grid-2">
-          <div class="mini-card">
-            <h4>Domain-leak gate</h4>
-            <p><code>bash scripts/check-domain-leak.sh</code> memindai seluruh <code>.go</code>, <code>.md</code>, <code>.ts</code>, <code>.tsx</code> dan gagal bila kosakata domain konsumen masuk ke core, tes, contoh, atau dokumen.</p>
-          </div>
-          <div class="mini-card">
-            <h4>Test &amp; analisis</h4>
-            <p><code>go vet ./...</code>, <code>go test -race -count=1 ./...</code>, dan <code>govulncheck ./...</code> dijalankan di GitHub Actions dengan <code>GOWORK=off</code> agar modul terbukti berdiri sendiri.</p>
-          </div>
+      <h4>Kontrak stabil</h4>
+      <ul class="clean-list">
+        <li>Builder immutable — jangan simpan state request pada singleton resource.</li>
+        <li>Satu resource = satu tabel = satu primary key; composite key ditolak saat startup.</li>
+        <li>Update/Destroy ID yang tidak ada → <code>404</code>, bukan upsert diam-diam.</li>
+        <li>Field sensitif tidak otomatis terekspos; host mengatur JSON tag dan allowlist.</li>
+        <li>Perubahan perilaku wajib tercermin di tes <code>examples/blog</code> atau <code>examples/commerce</code>.</li>
+      </ul>
+    </section>
+
+    <!-- ============================= KUALITAS ============================= -->
+    <section class="section" id="kualitas">
+      <div class="kicker">Kualitas</div>
+      <h2>Gerbang otomatis di setiap push</h2>
+      <div class="two-col">
+        <div class="info-card">
+          <h4>Domain-leak gate</h4>
+          <p><code>scripts/check-domain-leak.sh</code> memindai <code>.go</code>, <code>.md</code>, <code>.ts</code>, <code>.tsx</code> dan menggagalkan build bila kosakata domain konsumen bocor ke core, tes, contoh, atau dokumen.</p>
         </div>
-        <div class="code-block">
-          <div class="code-head"><span>workflow lokal</span><button class="copy" data-copy='./scripts/check-domain-leak.sh
-go vet ./...
-go test -race -count=1 ./...'>Salin</button></div>
+        <div class="info-card">
+          <h4>Vet, race test, govulncheck</h4>
+          <p>Dijalankan di GitHub Actions dengan <code>GOWORK=off</code> agar modul terbukti berdiri sendiri tanpa <code>go.work</code>.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="code-head"><span class="code-file">jalankan lokal — siap tempel</span><button class="copy" type="button">Salin</button></div>
 <pre><code>./scripts/check-domain-leak.sh
 go vet ./...
-go test -race -count=1 ./...</code></pre>
-        </div>
-      </section>
+go test -race -count=1 ./...
+go run golang.org/x/vuln/cmd/govulncheck@latest ./...</code></pre>
+      </div>
+    </section>
 
-      <section id="roadmap" class="section">
-        <div class="eyebrow">Roadmap</div>
-        <h2>Kandidat berikutnya (belum di core)</h2>
-        <div class="grid grid-3">
-          <div class="mini-card"><h4>Optimistic lock</h4><p>Kolom <code>version</code> → <code>409 Conflict</code>.</p></div>
-          <div class="mini-card"><h4>Idempotency key</h4><p>Helper endpoint tulis yang aman di-retry.</p></div>
-          <div class="mini-card"><h4>Audit hook generik</h4><p>Aktor, aksi, before/after yang sudah diredaksi.</p></div>
-          <div class="mini-card"><h4>Lifecycle hooks</h4><p><code>BeforeCreate</code>, <code>BeforeSave</code>, <code>BeforeDelete</code>.</p></div>
-          <div class="mini-card"><h4>Aksi kustom</h4><p>Aksi dengan konfirmasi dan alasan wajib.</p></div>
-          <div class="mini-card"><h4>Widget registry</h4><p>Field/widget kustom di sisi klien.</p></div>
-        </div>
-      </section>
-    </div>
-  </div>
-</main>
+    <!-- ============================= ROADMAP ============================= -->
+    <section class="section" id="roadmap">
+      <div class="kicker">Roadmap</div>
+      <h2>Kandidat berikutnya (belum di core)</h2>
+      <div class="info-grid">
+        <div class="info-card"><h4>Optimistic lock</h4><p>Kolom <code>version</code> → <code>409 Conflict</code>.</p></div>
+        <div class="info-card"><h4>Idempotency key</h4><p>Helper endpoint tulis yang aman di-retry.</p></div>
+        <div class="info-card"><h4>Audit hook generik</h4><p>Aktor, aksi, before/after yang sudah diredaksi.</p></div>
+        <div class="info-card"><h4>Lifecycle hooks</h4><p><code>BeforeCreate</code>, <code>BeforeSave</code>, <code>BeforeDelete</code>.</p></div>
+        <div class="info-card"><h4>Aksi kustom</h4><p>Aksi dengan konfirmasi dan alasan wajib.</p></div>
+        <div class="info-card"><h4>Widget registry</h4><p>Field/widget kustom di sisi klien.</p></div>
+      </div>
+    </section>
+
+    <section class="next-prev">
+      <a class="np-card" href="#mulai">
+        <span>← Sebelumnya</span>
+        <strong>Quick start — 5 langkah</strong>
+      </a>
+      <a class="np-card np-right" href="#komponen">
+        <span>Berikutnya →</span>
+        <strong>Ringkasan komponen</strong>
+      </a>
+    </section>
+  </main>
+</div>
 
 <footer class="footer">
   <div class="footer-inner">
     <div>
-      <div class="brand">
+      <div class="brand brand-footer">
         <span class="brand-mark" aria-hidden="true">p</span>
-        <span class="brand-name">panelkit</span>
+        <span>panelkit</span>
       </div>
-      <p>Runtime admin panel &amp; CRUD server-driven untuk Laravel Go. Domain-netral, kecil, dapat diuji.</p>
+      <p>Runtime admin panel &amp; CRUD server-driven untuk Laravel Go. Domain-netral, kecil, dapat diuji. Lisensi MIT.</p>
     </div>
     <div class="footer-links">
       <a href="https://github.com/adptra01/panelkit" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/adptra01/panelkit/blob/master/README.md" target="_blank" rel="noopener">README</a>
       <a href="https://github.com/adptra01/panelkit/blob/master/docs/architecture.md" target="_blank" rel="noopener">Architecture</a>
-      <a href="https://github.com/adptra01/panelkit/issues" target="_blank" rel="noopener">Issues</a>
       <a href="https://pkg.go.dev/github.com/adptra01/panelkit" target="_blank" rel="noopener">pkg.go.dev</a>
+      <a href="https://github.com/adptra01/panelkit/issues" target="_blank" rel="noopener">Issues</a>
     </div>
   </div>
   <div class="footer-bottom">
-    <span>MIT License · © panelkit contributors</span>
+    <span>© panelkit contributors · MIT License</span>
     <span>Dibangun dengan Go · Laravel Go · GitHub Pages</span>
   </div>
 </footer>
