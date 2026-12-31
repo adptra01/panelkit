@@ -50,6 +50,7 @@ type Column struct {
 	Searchable bool              `json:"searchable,omitempty"`
 	Toggleable bool              `json:"toggleable,omitempty"`
 	Hidden     bool              `json:"hidden,omitempty"`
+	ReadOnly   bool              `json:"read_only,omitempty"`
 	Align      string            `json:"align,omitempty"`
 	Prefix     string            `json:"prefix,omitempty"`
 	Suffix     string            `json:"suffix,omitempty"`
@@ -169,14 +170,15 @@ func (r *Resource) schema(prefix string) ResourceSchema {
 	base := prefix + "/" + r.Name
 
 	caps := map[string]bool{
-		"create":  !r.ReadOnly,
-		"update":  !r.ReadOnly,
-		"delete":  !r.ReadOnly,
-		"search":  len(r.SearchFields) > 0,
-		"cursor":  true,
-		"filters": true,
-		"sort":    true,
-		"actions": len(r.RowActions)+len(r.BulkActions) > 0,
+		"create":      !r.ReadOnly,
+		"update":      !r.ReadOnly,
+		"delete":      !r.ReadOnly,
+		"search":      len(r.SearchFields) > 0,
+		"cursor":      true,
+		"filters":     true,
+		"sort":        true,
+		"actions":     len(r.RowActions)+len(r.BulkActions) > 0,
+		"soft_delete": r.SoftDelete,
 	}
 
 	return ResourceSchema{
@@ -240,6 +242,7 @@ func (r *Resource) schemaColumns() []Column {
 			Label:    Humanize(f.Name),
 			Type:     kind,
 			Sortable: true,
+			ReadOnly: f.ReadOnly || r.isSoftDeleteColumn(f.Name),
 		})
 	}
 	return out

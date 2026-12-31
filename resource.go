@@ -41,19 +41,20 @@ type Policy func(ctx context.Context, action string, resource *Resource) error
 
 // Resource is an immutable, validated declaration of a CRUD table.
 type Resource struct {
-	Name         string
-	Table        string
-	ModelType    reflect.Type
-	Fields       []Field
-	AllowCreate  []string
-	AllowUpdate  []string
-	Relations    []Relation
-	Policy       Policy
-	ReadOnly     bool
-	SoftDelete   bool
-	PrimaryKey   string
-	PrimaryKeys  []string
-	SearchFields []string
+	Name             string
+	Table            string
+	ModelType        reflect.Type
+	Fields           []Field
+	AllowCreate      []string
+	AllowUpdate      []string
+	Relations        []Relation
+	Policy           Policy
+	ReadOnly         bool
+	SoftDelete       bool
+	SoftDeleteColumn string
+	PrimaryKey       string
+	PrimaryKeys      []string
+	SearchFields     []string
 	// MaxListRows is an optional hard cap for non-cursor list responses.
 	// Zero (the default) preserves the unbounded array behavior.
 	MaxListRows int
@@ -377,6 +378,9 @@ func (r *Resource) Validate() error {
 	if len(r.Fields) == 0 && r.ModelType.Kind() == reflect.Struct {
 		r.Fields = deriveFields(r.ModelType)
 	}
+	if err := r.validateSoftDelete(); err != nil {
+		return err
+	}
 
 	// Apply deferred ReadOnly/Sensitive markers to derived fields as well.
 	readOnly := map[string]bool{}
@@ -393,6 +397,9 @@ func (r *Resource) Validate() error {
 		}
 		if sensitive[r.Fields[i].Name] {
 			r.Fields[i].Sensitive = true
+		}
+		if r.isSoftDeleteColumn(r.Fields[i].Name) {
+			r.Fields[i].ReadOnly = true
 		}
 	}
 

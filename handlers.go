@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -54,6 +55,7 @@ func makeHandlers[T any](res *Resource) Handlers {
 			if err != nil {
 				return clientErrorResponse(http.StatusBadRequest, err.Error())
 			}
+			query = applySoftDeleteScope(query, res)
 
 			if !listQuery.CursorMode {
 				query = applySort(query, listQuery.Sort, listQuery.SortDir)
@@ -185,6 +187,12 @@ func makeHandlers[T any](res *Resource) Handlers {
 			if res.ReadOnly {
 				return web.Abort(http.StatusMethodNotAllowed)
 			}
+			if res.SoftDelete {
+				if err := model.Update(r, &item, softDeleteValues(res, date.Now(r))); err != nil {
+					return respondRecordError(err)
+				}
+				return web.NoContent()
+			}
 			if err := model.Delete(r, &item); err != nil {
 				return respondRecordError(err)
 			}
@@ -213,7 +221,8 @@ func recordByRouteID[T any](res *Resource, rawID string) (*model.Builder[T], err
 	if err != nil || key == nil {
 		return nil, &db.NotFoundError{Table: res.Table}
 	}
-	return model.Query[T]().WhereEq(res.PrimaryKey, key), nil
+	query := model.Query[T]().WhereEq(res.PrimaryKey, key)
+	return applySoftDeleteScope(query, res), nil
 }
 
 // applySearch applies literal substring search (case-insensitive) across the
@@ -287,6 +296,9 @@ func (r *Resource) writable(action string) []string {
 	blocked := map[string]bool{}
 	if r.PrimaryKey != "" {
 		blocked[r.PrimaryKey] = true
+	}
+	if r.SoftDelete {
+		blocked[r.softDeleteColumn()] = true
 	}
 	for _, field := range fields {
 		if field.ReadOnly || field.Sensitive {

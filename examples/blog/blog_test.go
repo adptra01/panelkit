@@ -51,6 +51,28 @@ func TestPostSchemaCarriesFilamentStyleMetadata(t *testing.T) {
 	}
 }
 
+func TestCategorySupportsSoftDelete(t *testing.T) {
+	pkg := blog.Package()
+	panelkittest.ValidPackage(t, pkg)
+	categories := pkg.Resources[1]
+	if categories.Name != "categories" {
+		t.Fatalf("second resource = %q, want categories", categories.Name)
+	}
+	if !categories.SoftDelete || categories.SoftDeleteColumn != "deleted_at" {
+		t.Fatalf("soft delete config = %v %q", categories.SoftDelete, categories.SoftDeleteColumn)
+	}
+	found := false
+	for _, field := range categories.Fields {
+		if field.Name == "deleted_at" {
+			found = field.ReadOnly
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("deleted_at field must be derived and read-only: %#v", categories.Fields)
+	}
+}
+
 func TestPublishActionRunsOnRecord(t *testing.T) {
 	post := &blog.Post{ID: 7, Status: "draft"}
 	result, err := blog.PublishPost(nil, post, nil)
