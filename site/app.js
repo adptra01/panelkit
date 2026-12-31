@@ -48,18 +48,18 @@
   }
 
   // ---------- copy buttons ----------
-  function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text);
-    }
+  function legacyCopy(text) {
     return new Promise(function (resolve, reject) {
       var area = document.createElement('textarea');
       area.value = text;
       area.setAttribute('readonly', '');
       area.style.position = 'fixed';
+      area.style.top = '-9999px';
       area.style.opacity = '0';
       document.body.appendChild(area);
+      area.focus();
       area.select();
+      area.setSelectionRange(0, text.length);
       try {
         document.execCommand('copy') ? resolve() : reject(new Error('copy failed'));
       } catch (err) {
@@ -68,6 +68,14 @@
         document.body.removeChild(area);
       }
     });
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return legacyCopy(text);
+      });
+    }
+    return legacyCopy(text);
   }
   document.querySelectorAll('.copy').forEach(function (button) {
     button.addEventListener('click', function () {
