@@ -23,7 +23,7 @@ dan belum tentu stabil.
 | `POST {prefix}/{resource}` | Create (201/422) | v1 |
 | `GET {prefix}/{resource}/{id}` | Detail (200/404) | v1 |
 | `PUT/PATCH {prefix}/{resource}/{id}` | Update parsial (200/404/422) | v1 |
-| `DELETE {prefix}/{resource}/{id}` | Hapus (204/404) | v1 |
+| `DELETE {prefix}/{resource}/{id}` | Hapus (204/404); resource dengan `SoftDelete()` menulis timestamp `deleted_at` alih-alih menghapus baris | v1 |
 | `POST {prefix}/{resource}/{id}/actions/{action}` | Row action | v1 |
 | `POST {prefix}/{resource}/bulk/{action}` | Bulk action, body `{"ids":[...]}` | v1 |
 | `GET {prefix}/{resource}/options` | Opsi relasi/select | target `PK-146` |
@@ -101,7 +101,7 @@ urutan grup mengikuti kemunculan pertama resource, item diurutkan `Sort`.
   "capabilities": {
     "create": true, "update": true, "delete": true,
     "search": true, "cursor": true, "filters": true,
-    "sort": true, "actions": true
+    "sort": true, "actions": true, "soft_delete": false
   },
   "endpoints": {
     "list": "/panelkit/posts",
@@ -131,6 +131,7 @@ urutan grup mengikuti kemunculan pertama resource, item diurutkan `Sort`.
   "searchable": false,
   "toggleable": false,
   "hidden": false,
+  "read_only": false,
   "align": "left",
   "prefix": "", "suffix": "",
   "options": { "draft": "Draft", "published": "Published" },
@@ -140,7 +141,8 @@ urutan grup mengikuti kemunculan pertama resource, item diurutkan `Sort`.
 
 `type` saat ini: `text|number|bool|datetime|badge`. Bila `Columns` kosong,
 panelkit menurunkan kolom dari field model (field sensitive disembunyikan,
-semua kolom ditandai `sortable`).
+semua kolom ditandai `sortable`; field `ReadOnly` dan kolom soft-delete
+ditandai `read_only: true`).
 
 ### FormField
 

@@ -11,6 +11,9 @@ application a Filament-like resource layer:
 - relation declarations with typo diagnostics that list valid alternatives;
 - policy hooks for authentication and authorization;
 - allowlisted JSON CRUD handlers with correct `404`/`405` behavior;
+- opt-in soft deletes (`SoftDelete()`/`SoftDeleteColumn()`) for nullable
+  `*time.Time` columns, hiding trashed rows and turning `DELETE` into a
+  timestamp update;
 - per-row savepoint CSV import and constant-memory streaming CSV export;
 - a database-and-migration readiness handler (`503` while behind);
 - environment-gated scaffolding routes that disappear outside local/dev/demo.

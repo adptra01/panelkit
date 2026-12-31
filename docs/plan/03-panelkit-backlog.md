@@ -54,8 +54,11 @@ Legenda: `[x]` selesai di working tree (belum tentu dirilis), `[~]` sebagian,
   `Sensitive(names...)` sudah ditambahkan di increment ini untuk proteksi
   tulis; redaksi output tetap tanggung jawab host (`json:"-"` atau DTO).
   Dokumentasikan batas ini dengan jujur.
-- [ ] `PK-511` **`SoftDelete` adalah field mati.** Tidak ada builder/filter/
-  delete-soft. Implementasikan atau hapus dari struct sebelum v1.0.
+- [x] `PK-511` **`SoftDelete` adalah field mati.** Sudah diimplementasikan:
+  builder immutable `SoftDelete()`/`SoftDeleteColumn()`, validasi model
+  `*time.Time`, scope `IS NULL` pada list/show/update/destroy, DELETE menulis
+  timestamp, kolom soft-delete read-only & tidak writable, capability
+  `soft_delete` di schema. Mode `trashed`/restore belum disediakan.
 - [x] `PK-512` **Konversi `uint*` belum didukung** (setelah `float*`
   ditambahkan). Tambahkan case atau batasi tipe yang didukung di docs.
 - [x] `PK-513` **LIKE wildcard tidak di-escape.** `q` dan filter `like`
@@ -74,10 +77,11 @@ Legenda: `[x]` selesai di working tree (belum tentu dirilis), `[~]` sebagian,
 
 ## B. Tes & bukti integrasi
 
-- [ ] `PK-530` **Harness HTTP+DB.** Panelkit CI saat ini tanpa database.
-  Tambahkan tes dengan SQLite (jika driver tersedia untuk `go.laravel.com`)
-  dan/atau service PostgreSQL di GitHub Actions; tutup lifecycle CRUD,
-  policy 403, 404/405/422/400, bentuk JSON, CSRF.
+- [x] `PK-530` **Harness HTTP+DB.** Ditambahkan harness PostgreSQL nyata
+  (`panelkittest` + `http_db_test.go`) dengan skip bersih tanpa
+  `PANELKIT_DATABASE_URL`/`DATABASE_URL`, plus service PostgreSQL di CI.
+  Mencakup list/sort/filter/cursor/max_rows, CRUD + 404/422, policy 403,
+  auth/CSRF web stack, row/bulk action, dan `/meta`.
 - [x] `PK-531` Tes `ImportRows` (commit/savepoint, nomor baris, kegagalan
   transaksi luar), `ExportCSV` (header/baris/error iterator), `Readiness`
   (DB + tabel migrasi), `CodegenEnabled` matrix, `Package.Register`
@@ -89,9 +93,10 @@ Legenda: `[x]` selesai di working tree (belum tentu dirilis), `[~]` sebagian,
 - [x] `PK-533` Tambahkan minimal satu tes perilaku per fitur baru di
   `examples/blog` atau `examples/commerce` (aturan AGENTS.md #3), idealnya
   lewat HTTP test harness.
-- [ ] `PK-534` **Snippet docs yang teruji.** Pindahkan contoh panjang situs ke
-  `examples/docsnippets` yang ikut `go build`/`go test` agar mismatch
-  seperti `ExportCSV` dan `admin.Post` tertangkap CI.
+- [x] `PK-534` **Snippet docs yang teruji.** Contoh Go penting situs dipindah ke
+  `examples/docsnippets` dan ikut `go vet`/`go test -race`; mismatch API situs
+  (builder author_id, policy `auth.User[T]` generik, CSV header-aware) dicatat
+  dan snippet disesuaikan ke API aktual.
 - [x] `PK-535` Tes concurrency cache field dengan `-race` (sudah aman;
   tambahkan tes paralel untuk mengunci).
 

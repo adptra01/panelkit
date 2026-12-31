@@ -60,6 +60,7 @@
       <a href="#resource-builder">Resource Builder</a>
       <a href="#field">Field &amp; tipe data</a>
       <a href="#allowlist">Allowlist &amp; keamanan</a>
+      <a href="#soft-delete">Soft delete</a>
       <a href="#relasi">Relasi</a>
       <a href="#policy">Policy</a>
       <a href="#crud">Routing &amp; CRUD</a>
@@ -96,9 +97,10 @@
       </div>
       <h1>Dokumentasi <span class="grad">panelkit</span></h1>
       <p class="hero-lead">
-        Runtime admin panel &amp; CRUD server-driven untuk Laravel Go.
+        Headless CRUD &amp; resource runtime untuk Laravel Go.
         Deklarasikan resource sekali, lalu dapatkan handler JSON CRUD, allowlist aman,
         policy, paginasi kursor, impor/ekspor CSV, readiness probe, dan codegen gate.
+        Tanpa Node dan tanpa lock-in UI.
       </p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="#mulai">Mulai dalam 5 langkah</a>
@@ -328,6 +330,12 @@ HTTP/1.1 200 OK
           <p>AllowCreate/AllowUpdate mencegah mass-assignment; ViewOnly untuk resource read-only.</p>
           <span class="cc-link">Lihat contoh →</span>
         </a>
+        <a class="component-card" href="#soft-delete">
+          <span class="cc-icon">SD</span>
+          <h3>Soft Delete</h3>
+          <p>DELETE mengisi timestamp deleted_at; baris terhapus tersembunyi dari baca/tulis.</p>
+          <span class="cc-link">Lihat contoh →</span>
+        </a>
         <a class="component-card" href="#relasi">
           <span class="cc-icon">RL</span>
           <h3>Relasi</h3>
@@ -402,6 +410,7 @@ HTTP/1.1 200 OK
 	Field("status", "string").
 	Field("published", "bool").
 	Field("category_id", "int").
+	Field("author_id", "int").
 	Nullable("category_id").
 	ReadOnly("body").
 	BelongsTo("author", "authors").
@@ -526,6 +535,51 @@ article := panelkit.NewResource[Article]("articles", "articles").
       </div>
     </section>
 
+    <!-- ============================= SOFT DELETE ============================= -->
+    <section class="section" id="soft-delete">
+      <div class="kicker">Komponen</div>
+      <h2>Soft delete</h2>
+      <p class="lead"><code>SoftDelete()</code> mengubah <code>DELETE</code> menjadi pengisian timestamp kolom nullable dan menyembunyikan baris terhapus dari list, show, update, serta destroy.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Kolom nullable <code>*time.Time</code> — siap tempel</h4>
+          <div class="code">
+            <div class="code-head"><span class="code-file">admin/category_resource.go</span><button class="copy" type="button">Salin</button></div>
+<pre><code>type Category struct {
+	ID        int64      `json:"id"`
+	Name      string     `json:"name"`
+	Slug      string     `json:"slug"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"` // wajib pointer nullable
+}
+
+category := panelkit.NewResource[Category]("categories", "categories").
+	AllowCreate("name", "slug").
+	AllowUpdate("name", "slug").
+	SoftDelete(). // default kolom deleted_at
+	Build()
+
+// Kolom kustom:
+// panelkit.NewResource[Category]("archive", "archives").
+//     SoftDeleteColumn("archived_at").
+//     Build()</code></pre>
+          </div>
+        </div>
+        <div>
+          <h4>Perilaku &amp; batasan</h4>
+          <ul class="clean-list">
+            <li>Validasi fail-fast: kolom harus ada di model bertipe <code>*time.Time</code> dan ber-nama <code>snake_case</code>; <code>time.Time</code> nilai ditolak karena kolom <code>SoftDeletes()</code> nullable.</li>
+            <li><code>DELETE</code> → <code>204</code> dan menulis timestamp; baris terhapus menghasilkan <code>404</code> pada show/update/destroy dan tidak muncul di list.</li>
+            <li><code>deleted_at</code> tidak pernah bisa ditulis lewat create/update walau disebut di allowlist.</li>
+            <li>Schema <code>/meta</code> mengekspos <code>capabilities.soft_delete</code> dan kolom soft-delete dengan <code>read_only: true</code>.</li>
+            <li>Mode <code>trashed</code> dan restore belum disediakan; akses baris terhapus tetap tanggung jawab host.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <!-- ============================= RELASI ============================= -->
     <section class="section" id="relasi">
       <div class="kicker">Komponen 04</div>
@@ -580,8 +634,8 @@ item := panelkit.NewResource[OrderItem]("order-items", "order_items").
           <div class="code">
             <div class="code-head"><span class="code-file">admin/policy.go</span><button class="copy" type="button">Salin</button></div>
 <pre><code>func invoicePolicy(ctx context.Context, action string, res *panelkit.Resource) error {
-	user, ok := auth.User(ctx) // API auth host Anda
-	if !ok {
+	user := auth.User[models.User](ctx) // ganti models.User dengan tipe user host Anda
+	if user == nil {
 		return errors.New("belum login")
 	}
 	switch action {
@@ -645,7 +699,7 @@ invoice := panelkit.NewResource[Invoice]("invoices", "invoices").
             <tr><td><code>GET /panelkit/{resource}/{id}</code></td><td>Ambil satu baris berdasarkan primary key</td><td>200 / 404</td></tr>
             <tr><td><code>POST /panelkit/{resource}</code></td><td>Buat baris dari kolom <code>AllowCreate</code> (JSON atau form)</td><td>201 / 422</td></tr>
             <tr><td><code>PUT/PATCH /panelkit/{resource}/{id}</code></td><td>Update kolom <code>AllowUpdate</code>; body kosong → objek apa adanya</td><td>200 / 404 / 405</td></tr>
-            <tr><td><code>DELETE /panelkit/{resource}/{id}</code></td><td>Hapus baris</td><td>204 / 404 / 405</td></tr>
+            <tr><td><code>DELETE /panelkit/{resource}/{id}</code></td><td>Hapus baris; bila <code>SoftDelete()</code> aktif, menulis timestamp <code>deleted_at</code></td><td>204 / 404 / 405</td></tr>
           </tbody>
         </table>
       </div>
@@ -785,7 +839,9 @@ if err != nil {
 )
 
 func ImportProducts(r *web.Request) *web.Response {
-	rows, err := panelkit.ParseCSV(r.FormValue("csv"))
+	rows, err := panelkit.ParseCSVWithOptions(r.FormValue("csv"), panelkit.ParseOptions{
+		ExpectedColumns: []string{"sku", "nama", "harga"},
+	})
 	if err != nil {
 		return web.JSON(map[string]string{"error": err.Error()}).
 			WithStatus(http.StatusBadRequest)
@@ -1045,6 +1101,8 @@ func TestResourcesValid(t *testing.T) {
             <tr><td><code>Builder.Field</code></td><td><code>func (b *Builder[T]) Field(name, typ string) *Builder[T]</code></td><td>Tambah field manual.</td></tr>
             <tr><td><code>Builder.Nullable</code></td><td><code>func (b *Builder[T]) Nullable(name string) *Builder[T]</code></td><td>Tandai field nullable.</td></tr>
             <tr><td><code>Builder.ReadOnly</code></td><td><code>func (b *Builder[T]) ReadOnly(name string) *Builder[T]</code></td><td>Field tidak bisa ditulis lewat CRUD.</td></tr>
+            <tr><td><code>Builder.SoftDelete</code></td><td><code>func (b *Builder[T]) SoftDelete() *Builder[T]</code></td><td>Aktifkan soft delete pada kolom <code>deleted_at</code> nullable (<code>*time.Time</code>).</td></tr>
+            <tr><td><code>Builder.SoftDeleteColumn</code></td><td><code>func (b *Builder[T]) SoftDeleteColumn(column string) *Builder[T]</code></td><td>Soft delete dengan nama kolom kustom <code>snake_case</code>.</td></tr>
             <tr><td><code>Builder.AllowCreate</code></td><td><code>func (b *Builder[T]) AllowCreate(columns ...string) *Builder[T]</code></td><td>Allowlist kolom create.</td></tr>
             <tr><td><code>Builder.AllowUpdate</code></td><td><code>func (b *Builder[T]) AllowUpdate(columns ...string) *Builder[T]</code></td><td>Allowlist kolom update.</td></tr>
             <tr><td><code>Builder.BelongsTo</code></td><td><code>func (b *Builder[T]) BelongsTo(name, target string) *Builder[T]</code></td><td>Deklarasi relasi belongs-to.</td></tr>
@@ -1276,7 +1334,7 @@ go run golang.org/x/vuln/cmd/govulncheck@latest ./...</code></pre>
 <code>  "capabilities": {</code>
 <code>    "create": true, "update": true, "delete": true,</code>
 <code>    "search": true, "cursor": true, "filters": true,</code>
-<code>    "sort": true, "actions": true</code>
+<code>    "sort": true, "actions": true, "soft_delete": false</code>
 <code>  },</code>
 <code>  "columns": [ /* Column */ ],</code>
 <code>  "form": [ /* FormField */ ],</code>
@@ -1288,7 +1346,8 @@ go run golang.org/x/vuln/cmd/govulncheck@latest ./...</code></pre>
 
       <h3>Simbol yang ada di kode</h3>
       <ul class="clean-list">
-        <li><code>Column</code> — kolom tabel dalam schema.</li>
+        <li><code>Column</code> — kolom tabel dalam schema (termasuk <code>read_only</code>).</li>
+        <li><code>SoftDelete</code> / <code>SoftDeleteColumn</code> — builder soft delete; schema mengekspos capability <code>soft_delete</code> dan kolom read-only.</li>
         <li><code>FormField</code> — field form create/edit.</li>
         <li><code>Filter</code> — filter kolom untuk list endpoint.</li>
         <li><code>Option</code> — opsi select/radio.</li>
@@ -1388,6 +1447,7 @@ go run golang.org/x/vuln/cmd/govulncheck@latest ./...</code></pre>
           <ul class="clean-list">
             <li><code>ReadOnly</code> &amp; <code>Sensitive</code> &amp; Primary Key: allowlist eksplisit TIDAK bisa menulis kolom terproteksi. Filter <code>writable()</code> selalu memblokir mereka, juga saat nama mereka ada di allowlist.</li>
             <li><code>Sensitive</code>: batasan ini hanya berlaku untuk menulis (input); output tetap tanggung jawab host (misal: <code>json:"-"</code> atau DTO khusus).</li>
+            <li><code>SoftDelete()</code>: kolom timestamp nullable <code>*time.Time</code> (default <code>deleted_at</code>, atau <code>SoftDeleteColumn(name)</code>); DELETE menulis timestamp dan baca/tulis menyembunyikan baris terhapus.</li>
           </ul>
         </div>
         <div>
