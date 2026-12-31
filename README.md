@@ -24,8 +24,9 @@ relations, policies and tables — never about the host's industry.
 import "github.com/adptra01/panelkit"
 ```
 
-For local development against an unreleased copy, the host module uses a
-`replace` directive pointing at the sibling checkout.
+For local development against an unreleased copy, use a local `go.work`
+workspace (see below). Released host modules consume the public module from
+the Go proxy without a `replace` directive.
 
 ## Quick start
 
@@ -85,6 +86,44 @@ go vet ./...
 go test -race ./...
 ```
 
-See `docs/architecture.md` for the core / hook / host decision model,
-`AGENTS.md` for contributor rules, and `site/` for the static documentation
-landing page deployed to GitHub Pages.
+### Konsumsi lokal via `go.work` (development)
+
+Untuk pengembangan berdampingan terhadap versi belum dirilis, host aplikasi
+bisa membuat `go.work` di root proyek yang berisi panelkit dan dependensi lain.
+
+```go
+go 1.27.5
+
+use (
+    ./panelkit
+    ./laravel-go-app
+)
+```
+
+Catatan: `go.work` **bukan** di-commit ke repositori utama. Aplikasi yang
+dipublikasikan melalui proxy Go hanya perlu:
+
+```go
+go get github.com/adptra01/panelkit
+```
+
+di `go.mod` tanpa direktif `replace`. Path modul di `go.work` bisa berbeda-
+beda dengan host; sekadar membutuhkan modul panelkit yang sedang dikembangkan.
+
+### Modul publik tanpa `replace`
+
+`go.mod` aplikasi hanya perlu impor modul publik:
+
+```go
+go get github.com/adptra01/panelkit
+```
+
+Tidak ada `replace github.com/adptra01/panelkit => ./panelkit` di
+`go.mod` publik. Gunakan `go.work` hanya untuk development lokal.
+
+### Tentang versi v0.2.0
+
+v0.2.0 adalah increment di cabang master yang belum ditag atau dirilis publik;
+situs ini mendokumentasikan perilaku master. Badge versi tetap `v0.1.1` atau
+diubah menjadi `master / v0.2.0-dev` secara konsisten. Jangan sebarang klaim
+"baru diterbitkan".

@@ -30,9 +30,40 @@ Kandidat berikutnya yang bersifat generik:
 
 - optimistic lock kolom `version` → `409 Conflict`;
 - idempotency-key helper untuk endpoint tulis;
-- paginasi kursor untuk daftar besar;
 - hook audit generik (actor, aksi, before/after yang sudah diredaksi).
 
+### Cursor dan proteksi field
+
+Cursor pagination sudah termasuk primitive inti (lihat bagian paginasi kursor
+di situs dokumentasi), bukan lagi kandidat backlog. `ReadOnly` dan `Sensitive`
+selalu memblokir penulisan melalui allowlist eksplisit; keduanya tidak bisa
+"meloloskan" kolom seperti pada v0.1.1.
+
+### Keputusan mounting web vs API
+
+Package saat ini dimount melalui `Registrar.Web`, sehingga route admin memakai
+session dan validasi CSRF dari stack web. Untuk klien JSON stateless, host
+dapat memasang route pada group API/token auth atau menambahkan adapter mount
+tersendiri; proteksi `ReadOnly`/`Sensitive`/primary key tetap berlaku di
+`writable()` apa pun mode mounting-nya.
+
+### Batasan primary key kustom
+
+Primary key harus tunggal (int64 atau string); composite key ditolak saat
+startup. Route HTTP tetap memakai parameter `{id}` sebagai nama parameter,
+tetapi nilai tersebut dicocokkan dengan kolom primary key yang dideklarasikan
+lewat `PrimaryKey("field_name")` melalui query `WhereEq`. Dengan demikian PK
+boleh bukan kolom `id` tanpa mengubah bentuk route.
+
+### Batasan writable() dan primary key
+
+Fungsi `writable("create")` dan `writable("update")` selalu memblokir kolom
+`ReadOnly`, `Sensitive`, dan primary key, meskipun nama kolom tersebut ada di
+dalam allowlist eksplisit. Ini adalah perbaikan keamanan dari v0.1.1 di mana
+allowlist bisa "meloloskan" kolom terproteksi.
+
+Filter `writable()` dievaluasi dari deklarasi resource, bukan dari data
+request. Primary key diblokir secara konsisten di seluruh aksi tulis CRUD.
 ### Ember 2 — Extension / Hook API
 
 Pola interaksinya umum, tetapi aturan keputusannya selalu milik aplikasi

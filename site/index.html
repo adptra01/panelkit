@@ -68,13 +68,16 @@
       <a href="#ekspor">Ekspor CSV</a>
       <a href="#readiness">Readiness</a>
       <a href="#codegen">Codegen gate</a>
+      <a href="#fitur-v020">Fitur v0.2.0</a>
       <a href="#testkit">Testkit &amp; contoh</a>
 
       <p class="nav-group">Referensi</p>
       <a href="#referensi">Referensi API</a>
       <a href="#arsitektur">Arsitektur</a>
       <a href="#kualitas">Kualitas &amp; CI</a>
+      <a href="#error-envelope">Error Envelope</a>
       <a href="#roadmap">Roadmap</a>
+      <a href="#schema-contract">Schema Contract</a>
     </nav>
     <div class="side-foot">
       <a href="https://pkg.go.dev/github.com/adptra01/panelkit" target="_blank" rel="noopener">pkg.go.dev ↗</a>
@@ -264,7 +267,9 @@ func Package() *panelkit.Package {
                   <div class="code-head"><span class="code-file">request + response</span><button class="copy" type="button">Salin</button></div>
 <pre><code>curl -X POST http://localhost:8000/panelkit/articles \
   -H 'Content-Type: application/json' \
+  -H 'X-CSRF-TOKEN: <token>' \
   -d '{"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}'
+
 
 HTTP/1.1 201 Created
 {"id":1,"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}</code></pre>
@@ -273,7 +278,7 @@ HTTP/1.1 201 Created
               <div class="tab-panel" id="t-list">
                 <div class="code">
                   <div class="code-head"><span class="code-file">request + response</span><button class="copy" type="button">Salin</button></div>
-<pre><code>curl 'http://localhost:8000/panelkit/articles?q=halo'
+<pre><code>curl 'http://localhost:8000/panelkit/articles?q=halo' -H 'X-CSRF-TOKEN: <token>'
 
 HTTP/1.1 200 OK
 [{"id":1,"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}]</code></pre>
@@ -282,13 +287,15 @@ HTTP/1.1 200 OK
               <div class="tab-panel" id="t-show">
                 <div class="code">
                   <div class="code-head"><span class="code-file">request + response</span><button class="copy" type="button">Salin</button></div>
-<pre><code>curl http://localhost:8000/panelkit/articles/1
+<pre><code>curl http://localhost:8000/panelkit/articles/1 -H 'X-CSRF-TOKEN: <token>'
 
 HTTP/1.1 200 OK
 {"id":1,"title":"Halo panelkit","body":"Isi artikel","author_id":1,"draft":true}</code></pre>
                 </div>
               </div>
             </div>
+    <p class="hint">Semua contoh curl di bawah ini mengasumsi Anda sudah mendapatkan <code>X-CSRF-TOKEN</code> dari forms atau cookie <code>XSRF-TOKEN</code>, karena route di-mount lewat <code>Registrar.Web</code> yang mengaktifkan session dan CSRF validation. Jika endpoint meta dalam group auth, pastikan token juga dikirim.</p>
+
             <div class="callout callout-ok">
               <strong>Selesai!</strong> Resource Anda sudah melayani list, pencarian, create, detail, update, dan delete JSON dengan allowlist dan policy aktif.
             </div>
@@ -297,7 +304,7 @@ HTTP/1.1 200 OK
       </div>
     </section>
 
-    <!-- ============================= KOMPONEN OVERVIEW ============================= -->
+<!-- ============================= KOMPONEN OVERVIEW ============================= -->
     <section class="section" id="komponen">
       <div class="kicker">Komponen</div>
       <h2>Ringkasan semua komponen</h2>
@@ -817,10 +824,11 @@ func ImportProducts(r *web.Request) *web.Response {
           </div>
           <h4>Aturan parser</h4>
           <ul class="clean-list">
-            <li><code>ParseCSV</code> mendeteksi header bila kolom pertama <code>code</code> atau <code>kode</code>, lalu melewatinya.</li>
+            <li><code>ParseCSV</code> (legacy) hanya auto-skip header ketika kolom pertama-nya <code>code</code> atau <code>kode</code>. Untuk header <code>id,sku,name,...</code> pakai <code>ParseCSVWithOptions</code> atau <code>ParseCSVWithHeader</code> dengan opsi <code>ExpectedColumns</code> atau <code>Header:true</code>.</li>
             <li>Nomor baris pada <code>RowError</code> dihitung dari baris data (mulai 1).</li>
-            <li><code>ImportRows</code> mengembalikan <code>(inserted int, failed []RowError, err error)</code>.</li>
+            <li><code>ImportRows</code> mengembalikan <code>(inserted int, failed []RowError, err error)</code>. Ketika semua baris sukses, <code>failed</code> tetap slice kosong non-nil (<code>[]RowError{}</code>) sehingga JSON berisi <code>"failed":[]</code>, bukan <code>null</code>.</li>
             <li>Bila transaksi luar gagal, hasil = <code>0</code> dan error dikembalikan.</li>
+            <li><strong>Peringatan:</strong> List tanpa paginasi/cursor akan mengembalikan semua baris; di production sebaiknya gunakan paginasi atau pasang <code>MaxListRows(n)</code> sebagai batas keras mode array.</li>
           </ul>
         </div>
       </div>
@@ -864,7 +872,7 @@ func ExportProducts(r *web.Request) *web.Response {
 			}
 		}
 	}
-	return panelkit.ExportCSV("products.csv",
+	return panelkit.ExportCSV[[]string]("products.csv",
 		[]string{"id", "sku", "name", "price_cents"}, rows)
 }</code></pre>
           </div>
@@ -987,13 +995,13 @@ import (
 
 	"github.com/adptra01/panelkit"
 	"github.com/adptra01/panelkit/panelkittest"
-	"myapp/admin"
+	"example.com/myapp/admin"
 )
 
 func TestResourcesValid(t *testing.T) {
 	panelkittest.ValidPackage(t, admin.Package())
 
-	bad := panelkit.NewResource[admin.Post]("posts", "posts").
+	bad := panelkit.NewResource[admin.Article]("articles", "articles").
 		BelongsTo("autor", "authors"). // typo disengaja
 		Build()
 	panelkittest.ErrorContains(t, bad.Validate(),
@@ -1066,7 +1074,28 @@ func TestResourcesValid(t *testing.T) {
         </table>
       </div>
 
-      <h3>Data, streaming &amp; kesiapan</h3>
+      <h3>Simbol schema dan resource utama</h3>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Simbol</th><th>Signature</th><th>Keterangan</th></tr></thead>
+    <tbody>
+      <tr><td><code>Field</code></td><td><code>struct { Name string \`json:"name"\`; Type string \`json:"type"\`; Nullable bool \`json:"nullable"\`; ReadOnly bool \`json:"readOnly"\`; Sensitive bool \`json:"sensitive"\` }</code></td><td>Deskripsi satu field resource.</td></tr>
+      <tr><td><code>Column</code></td><td><code>struct { Name string; Label string; Type string; Sortable bool; Searchable bool; Toggleable bool; Hidden bool; Align string; Prefix string; Suffix string; Options map[string]string; Colors map[string]string }</code></td><td>Kolom tabel dalam schema.</td></tr>
+      <tr><td><code>FormField</code></td><td><code>struct { Name string; Label string; Component string; Type string; Placeholder string; Help string; Required bool; Disabled bool; ReadOnly bool; Options []Option; Min *float64; Max *float64; MinLength *int; MaxLength *int; Pattern string; PatternError string; ColSpan int; Rows int; Default any }</code></td><td>Field form create/edit.</td></tr>
+      <tr><td><code>Filter</code></td><td><code>struct { Name string; Label string; Field string; Kind string; Operators []string; Options []Option }</code></td><td>Filter kolom untuk list endpoint.</td></tr>
+      <tr><td><code>Option</code></td><td><code>struct { Value string \`json:"value"\`; Label string \`json:"label"\` }</code></td><td>Pilihan select/radio.</td></tr>
+      <tr><td><code>RowAction</code></td><td><code>struct { Name string; Label string; Icon string; Color string; Confirm string; ConfirmButton string; Handle func(ctx context.Context, item *T, input map[string]any) (any, error) }</code></td><td>Aksi per-record (POST /{resource}/{id}/actions/{action}).</td></tr>
+      <tr><td><code>BulkAction</code></td><td><code>struct { Name string; Label string; Icon string; Color string; Confirm string; ConfirmButton string; Handle func(ctx context.Context, items []T, input map[string]any) (any, error) }</code></td><td>Aksi massal (POST /{resource}/bulk/{action}).</td></tr>
+      <tr><td><code>PanelSchema</code></td><td><code>struct { Name string; Prefix string; Resources []ResourceSchema; Navigation []NavGroup }</code></td><td>Top-level panel metadata (/meta endpoint).</td></tr>
+      <tr><td><code>ResourceSchema</code></td><td><code>struct { Name string; Label string; PluralLabel string; Group string; Icon string; Sort int; PrimaryKey string; ReadOnly bool; Searchable []string; Capabilities map[string]bool; Endpoints Endpoints; Columns []Column; Form []FormField; Filters []Filter; RowActions []ActionDef; BulkActions []ActionDef; Relations []Relation }</code></td><td>Schema satu resource.</td></tr>
+      <tr><td><code>Relation</code></td><td><code>struct { Name string; Target string }</code></td><td>Deklarasi relasi yang diizinkan pada resource.</td></tr>
+      <tr><td><code>Handlers</code></td><td><code>struct { Index, Show, Create, Update, Destroy web.Handler }</code></td><td>Kumpulan handler CRUD yang dipasang package.</td></tr>
+      <tr><td><code>DefaultRoutePrefix</code></td><td><code>const "/panelkit"</code></td><td>Prefix default bila <code>Package.RoutePrefix</code> kosong.</td></tr>
+      <tr><td><code>MetaPath</code></td><td><code>const "/meta"</code></td><td>Path endpoint metadata panel.</td></tr>
+    </tbody>
+  </table>
+</div>
+<h3>Data, streaming &amp; kesiapan</h3>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Simbol</th><th>Signature</th><th>Keterangan</th></tr></thead>
@@ -1159,6 +1188,136 @@ go run golang.org/x/vuln/cmd/govulncheck@latest ./...</code></pre>
     </section>
 
     <!-- ============================= ROADMAP ============================= -->
+    <section class="section" id="error-envelope">
+      <div class="kicker">Error envelope</div>
+      <h2>Bentuk respons error</h2>
+      <p class="lead">Ada dua keluarga respons: error JSON yang dibuat helper panelkit, dan error framework (<code>web.Fail</code>/<code>web.Abort</code>) yang mengikuti negosiasi konten.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Error klien manual (400/404/422)</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">400 / 404 / 422</span></div>
+<pre><code>{
+  "message": "filter field \"ghost\" is not allowed",
+  "error": "filter field \"ghost\" is not allowed"
+}</code></pre>
+          </div>
+          <p>Helper <code>clientErrorResponse</code> selalu menyertakan <code>message</code> dan <code>error</code> dengan teks yang sama. Dipakai untuk JSON malformed, query/filter/cursor tidak valid, aksi tidak dikenal, dan sebagian error aksi.</p>
+        </div>
+        <div>
+          <h4>Validasi tulis (422)</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">422 Unprocessable Entity</span></div>
+<pre><code>{
+  "message": "this field is required",
+  "error": "this field is required",
+  "errors": {"title": "this field is required"}
+}</code></pre>
+          </div>
+          <p>Diproduksi oleh <code>validationErrorResponse</code> saat aturan required, panjang, pola, opsi, atau rentang gagal. Kolom ReadOnly/Sensitive/PK yang masuk allowlist tidak menghasilkan 422: kolom tersebut dihapus diam-diam dari daftar kolom writable.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h4>Error framework</h4>
+          <div class="output-block">
+            <div class="output-head"><span class="status-pill err">web.Fail / web.Abort</span></div>
+<pre><code>{"message": "..."}</code></pre>
+          </div>
+          <p>Error database, lookup yang dilempar ke <code>web.Fail</code>, serta abort 403/405 mengikuti negosiasi framework (JSON <code>message</code> atau halaman error HTML). Sebagian lookup panelkit sudah dipetakan ke envelope JSON 404; sisa jalur framework didokumentasikan sebagai dual-envelope yang belum sepenuhnya seragam.</p>
+        </div>
+        <div>
+          <h4>Contoh status umum</h4>
+          <ul class="clean-list">
+            <li><code>400</code> — body JSON rusak, <code>per_page</code> tidak valid, cursor/filter/sort tidak diizinkan.</li>
+            <li><code>403</code> — policy menolak aksi.</li>
+            <li><code>404</code> — resource, record, atau aksi tidak ditemukan.</li>
+            <li><code>422</code> — validasi field atau input aksi gagal.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="schema-contract">
+      <div class="kicker">Schema contract</div>
+      <h2>Kontrak Schema JSON</h2>
+      <p class="lead">Dokumen ini menentukan kontrak antara <strong>Go runtime</strong>, <strong>klien React</strong>, dan <strong>generator Laragen</strong>.</p>
+
+      <p>Path GitHub yang benar: <a href="https://github.com/adptra01/panelkit/blob/master/docs/plan/05-schema-contract.md">https://github.com/adptra01/panelkit/blob/master/docs/plan/05-schema-contract.md</a></p>
+
+      <h3>Versi kontrak: panelkit.dev/schema/v1</h3>
+      <ul class="clean-list">
+        <li>Field <code>schema_version</code> akan ditambahkan pada versi selanjutnya (task <code>PK-128</code>).</li>
+        <li>Semua path relatif terhadap prefix package (default <code>/panelkit</code>).</li>
+        <li>Semua endpoint data berada di balik middleware autentikasi host.</li>
+      </ul>
+
+      <h3>Bentuk <code>PanelSchema</code> (v1)</h3>
+      <pre><code>{</code>
+<code>  "name": "Panelkit",</code>
+<code>  "prefix": "/panelkit",</code>
+<code>  "resources": [ /* ResourceSchema */ ],</code>
+<code>  "navigation": [ ... ]</code>
+<code>}</code></pre>
+
+      <h3>Bentuk <code>ResourceSchema</code> (v1)</h3>
+      <pre><code>{</code>
+<code>  "name": "posts",</code>
+<code>  "label": "Post",</code>
+<code>  "plural_label": "Posts",</code>
+<code>  "group": "Blog",</code>
+<code>  "icon": "file-text",</code>
+<code>  "sort": 30,</code>
+<code>  "primary_key": "id",</code>
+<code>  "read_only": false,</code>
+<code>  "searchable": ["title", "body"],</code>
+<code>  "capabilities": {</code>
+<code>    "create": true, "update": true, "delete": true,</code>
+<code>    "search": true, "cursor": true, "filters": true,</code>
+<code>    "sort": true, "actions": true</code>
+<code>  },</code>
+<code>  "columns": [ /* Column */ ],</code>
+<code>  "form": [ /* FormField */ ],</code>
+<code>  "filters": [ /* Filter */ ],</code>
+<code>  "row_actions": [ /* ActionDef */ ],</code>
+<code>  "bulk_actions": [ /* ActionDef */ ],</code>
+<code>  "relations": [ { "name": "author", "target": "authors" } ]</code>
+<code>}</code></pre>
+
+      <h3>Simbol yang ada di kode</h3>
+      <ul class="clean-list">
+        <li><code>Column</code> — kolom tabel dalam schema.</li>
+        <li><code>FormField</code> — field form create/edit.</li>
+        <li><code>Filter</code> — filter kolom untuk list endpoint.</li>
+        <li><code>Option</code> — opsi select/radio.</li>
+        <li><code>RowAction[T]</code> — aksi per-record.</li>
+        <li><code>BulkAction[T]</code> — aksi massal.</li>
+        <li><code>ActionDef</code> — deskripsi serializable aksi.</li>
+        <li><code>PanelSchema</code> — metadata panel top-level.</li>
+        <li><code>ResourceSchema</code> — schema satu resource.</li>
+        <li><code>ParseListQuery</code> — mem-parsa parameter <code>?sort=</code>, <code>?filter=</code>.</li>
+        <li><code>ListQuery</code> — struktur hasil parsiran query list.</li>
+        <li><code>FilterValue</code> — satu filter field+operator+value.</li>
+        <li><code>NavGroup</code> — grup navigasi.</li>
+        <li><code>NavItem</code> — item navigasi.</li>
+        <li><code>Endpoints</code> — endpoint list satu resource.</li>
+        <li><code>Builder</code> — builder immutable resource.</li>
+        <li><code>Labels</code> — set singular/plural label.</li>
+        <li><code>Navigation</code> — letak resource di navigasi.</li>
+        <li><code>Columns</code> — deklarasi kolom tabel.</li>
+        <li><code>Form</code> — deklarasi field form.</li>
+        <li><code>Filters</code> — deklarasi filter.</li>
+        <li><code>Sensitive</code> — tandai kolom sensitif.</li>
+        <li><code>ReadOnlyCols</code> — daftar kolom read-only.</li>
+        <li><code>SensitiveCols</code> — daftar nama kolom sensitif.</li>
+        <li><code>MaxListRows(n)</code> — batas keras opsional untuk mode list array; <code>0</code> mempertahankan perilaku tanpa batas.</li>
+      </ul>
+
+      <p class="hint">Field <code>schema_version</code> akan ditambahkan pada versi selanjutnya (task <code>PK-128</code>). Status fitur selanjutnya mengikuti riset Filament dan <code>01-filament-parity.md</code>.</p>
+    </section>
+
     <section class="section" id="roadmap">
       <div class="kicker">Roadmap</div>
       <h2>Kandidat berikutnya (belum di core)</h2>
@@ -1182,7 +1341,66 @@ go run golang.org/x/vuln/cmd/govulncheck@latest ./...</code></pre>
         <strong>Ringkasan komponen</strong>
       </a>
     </section>
-  </main>
+
+<section class="section" id="fitur-v020">
+      <div class="kicker">Fitur v0.2.0</div>
+      <h2>Fitur v0.2.0 (increment master, belum dirilis)</h2>
+      <p class="lead">v0.2.0 adalah increment di cabang master yang belum ditag atau dirilis publik; dokumentasi ini mencakup perilaku kode saat ini.</p>
+
+      <div class="two-col">
+        <div>
+          <h4>Endpoint metadata</h4>
+          <ul class="clean-list">
+            <li><code>GET {prefix}/meta</code> — menyediakan skemas penuh panel beserta semua resource yang lolos <code>viewAny</code>, di balik middleware otentikasi dan policy.</li>
+            <li><code>GET {prefix}/meta/{resource}</code> — menyediakan skema satu resource spesifik (403/404 jika policy menolak).</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Query parameters</h4>
+          <ul class="clean-list">
+            <li><code>sort</code> &amp; <code>direction</code> — mengatur urutan data (<code>?sort=title&amp;direction=desc</code>)</li>
+            <li><code>filter[field][op]</code> — filter dengan operator, serta alias operator <code>gte→ge</code>, <code>lte→le</code>, <code>neq→ne</code>, <code>contains→like</code>, <code>isnull→null</code>, <code>notnull→not_null</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h4>Validasi dan respons 422</h4>
+          <ul class="clean-list">
+            <li>Validasi menulis menimbulkan respons <code>422</code> dengan format field-level:</li>
+            <pre><code>{"message": "this field is required", "error": "this field is required", "errors": {"title": "this field is required"}}</code></pre>
+            <li>Format error: <code>message</code>, <code>error</code>, dan <code>errors</code> field-level.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Row action &amp; bulk action</h4>
+          <ul class="clean-list">
+            <li><code>POST {resource}/{id}/actions/{action}</code> — aksi per-record.</li>
+            <li><code>POST {resource}/bulk/{action}</code> — aksi massal, body <code>{"ids": [1, 2, 3]}</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h4>Proteksi field</h4>
+          <ul class="clean-list">
+            <li><code>ReadOnly</code> &amp; <code>Sensitive</code> &amp; Primary Key: allowlist eksplisit TIDAK bisa menulis kolom terproteksi. Filter <code>writable()</code> selalu memblokir mereka, juga saat nama mereka ada di allowlist.</li>
+            <li><code>Sensitive</code>: batasan ini hanya berlaku untuk menulis (input); output tetap tanggung jawab host (misal: <code>json:"-"</code> atau DTO khusus).</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Codegen gate</h4>
+          <ul class="clean-list">
+            <li>Route <code>GET/POST /panelkit/codegen*</code> hanya aktif ketika <code>APP_ENV</code> setara dengan <code>local</code>, <code>dev</code>, atau <code>demo</code>.</li>
+            <li>Route codegen didaftarkan sebelum group auth resource; ketersediaannya dibatasi oleh environment gate, bukan oleh policy resource (404 di test/produksi).</li>
+            <li><code>POST /codegen/{resource}</code> adalah stub yang mengembalikan <code>{"resource":"...","generated":"cli-only"}</code> — bukan generator HTTP yang menulis file.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+</main>
 </div>
 
 <footer class="footer">

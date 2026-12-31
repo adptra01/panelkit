@@ -21,7 +21,7 @@ Legenda: `[x]` selesai di working tree (belum tentu dirilis), `[~]` sebagian,
 - [x] `PK-503` **Nama resource tanpa validasi slug.** Nama dipakai langsung
   sebagai segmen route. **Selesai:** pola `^[a-z][a-z0-9_-]*$` + nama
   reservasi `meta`/`codegen`; tes `TestResourceNameValidation`.
-- [ ] `PK-504` **Primary key kustom/rusak di HTTP.** Validasi mengizinkan PK
+- [x] `PK-504` **Primary key kustom/rusak di HTTP.** Validasi mengizinkan PK
   non-`id` (int64/string), tetapi route selalu `{id}` dan
   `model.FromRoute(r, res.PrimaryKey)` memakai argumen sebagai **nama param
   route**; untuk PK bukan `id`, `PathValue("<pk>")` kosong → Show/Update/
@@ -35,38 +35,38 @@ Legenda: `[x]` selesai di working tree (belum tentu dirilis), `[~]` sebagian,
   API/CLI tanpa cookie/CSRF akan 401/403. Sediakan opsi mount ke group API
   framework atau dokumentasikan cara menambahkan pengecualian CSRF untuk
   prefix JSON. Jangan melemahkan CSRF untuk route web.
-- [ ] `PK-506` **Body JSON malformed → 500.** `requestInput` mengembalikan
+- [x] `PK-506` **Body JSON malformed → 500.** `requestInput` mengembalikan
   error yang dilempar ke `web.Fail`. Bedakan error klien (400) vs server.
-- [ ] `PK-507` **Envelope error tidak seragam.** Error manual memakai
+- [x] `PK-507` **Envelope error tidak seragam.** Error manual memakai
   `{"error":...}` (+ sekarang `errors` untuk 422); error `web.Fail` memakai
   negosiasi framework `{"message":...}` atau HTML. Dokumentasikan dan
   sediakan helper `clientError(status, msg, fields)`.
-- [ ] `PK-508` **`ExportCSV[T]` punya tipe parameter tak terpakai.** Hapus `T`
+- [x] `PK-508` **`ExportCSV[T]` punya tipe parameter tak terpakai.** Hapus `T`
   atau manfaatkan untuk derivasi kolom; escape `filename` di
   `Content-Disposition` (kutip/CRLF). Perbaiki contoh situs yang wajib
   `ExportCSV[Product](...)`.
-- [ ] `PK-509` **Deteksi header CSV terlalu sempit.** `ParseCSV` hanya
+- [x] `PK-509` **Deteksi header CSV terlalu sempit.** `ParseCSV` hanya
   mengenali sel pertama `code`/`kode`; header `id,sku,name,...` tidak
   di-skip sehingga header masuk sebagai baris data. Tambahkan
   `ParseOptions{Header bool}` / `ParseCSVWithHeader` tanpa memutus
   `ParseCSV` lama; deteksi heuristik yang lebih umum sebagai opsi.
-- [ ] `PK-510` **`Sensitive` tanpa builder & tanpa redaksi respons.** Builder
+- [x] `PK-510` **`Sensitive` tanpa builder & tanpa redaksi respons.** Builder
   `Sensitive(names...)` sudah ditambahkan di increment ini untuk proteksi
   tulis; redaksi output tetap tanggung jawab host (`json:"-"` atau DTO).
   Dokumentasikan batas ini dengan jujur.
 - [ ] `PK-511` **`SoftDelete` adalah field mati.** Tidak ada builder/filter/
   delete-soft. Implementasikan atau hapus dari struct sebelum v1.0.
-- [ ] `PK-512` **Konversi `uint*` belum didukung** (setelah `float*`
+- [x] `PK-512` **Konversi `uint*` belum didukung** (setelah `float*`
   ditambahkan). Tambahkan case atau batasi tipe yang didukung di docs.
-- [ ] `PK-513` **LIKE wildcard tidak di-escape.** `q` dan filter `like`
+- [x] `PK-513` **LIKE wildcard tidak di-escape.** `q` dan filter `like`
   membungkus `%...%` tanpa escape `%`/`_`/`\`. Escape dengan klausa ESCAPE
   yang didukung framework.
-- [ ] `PK-514` **List default tanpa LIMIT.** Mode array biasa mengembalikan
+- [x] `PK-514` **List default tanpa LIMIT.** Mode array biasa mengembalikan
   semua baris. Dokumentasikan peringatan + sediakan batas keras opsional
   (mis. `max_list_rows`) atau dorong paginasi.
-- [ ] `PK-515` **`failed: null` pada impor sukses.** `RowError` slice nil
+- [x] `PK-515` **`failed: null` pada impor sukses.** `RowError` slice nil
   di-serialize `null`; inisialisasi `[]RowError{}` untuk envelope `[]`.
-- [ ] `PK-516` **Nama resource bentrok dengan resource framework/route
+- [x] `PK-516` **Nama resource bentrok dengan resource framework/route
   lain.** Selain `meta`/`codegen`, pertimbangkan reservasi `actions`,
   `bulk`, `options`, `search`, `relations` bila route tersebut ditambahkan.
 
@@ -78,55 +78,55 @@ Legenda: `[x]` selesai di working tree (belum tentu dirilis), `[~]` sebagian,
   Tambahkan tes dengan SQLite (jika driver tersedia untuk `go.laravel.com`)
   dan/atau service PostgreSQL di GitHub Actions; tutup lifecycle CRUD,
   policy 403, 404/405/422/400, bentuk JSON, CSRF.
-- [ ] `PK-531` Tes `ImportRows` (commit/savepoint, nomor baris, kegagalan
+- [x] `PK-531` Tes `ImportRows` (commit/savepoint, nomor baris, kegagalan
   transaksi luar), `ExportCSV` (header/baris/error iterator), `Readiness`
   (DB + tabel migrasi), `CodegenEnabled` matrix, `Package.Register`
   (`app=nil`, route terpasang).
-- [ ] `PK-532` Perbaiki dua tes contoh yang salah nama:
+- [x] `PK-532` Perbaiki dua tes contoh yang salah nama:
   `examples/blog/blog_test.go` `TestBlogRejectsTypoRelation` dan
   `examples/commerce/commerce_test.go` sejenisnya saat ini hanya memvalidasi
   resource yang valid. Buat resource typo sungguhan dan assert error.
-- [ ] `PK-533` Tambahkan minimal satu tes perilaku per fitur baru di
+- [x] `PK-533` Tambahkan minimal satu tes perilaku per fitur baru di
   `examples/blog` atau `examples/commerce` (aturan AGENTS.md #3), idealnya
   lewat HTTP test harness.
 - [ ] `PK-534` **Snippet docs yang teruji.** Pindahkan contoh panjang situs ke
   `examples/docsnippets` yang ikut `go build`/`go test` agar mismatch
   seperti `ExportCSV` dan `admin.Post` tertangkap CI.
-- [ ] `PK-535` Tes concurrency cache field dengan `-race` (sudah aman;
+- [x] `PK-535` Tes concurrency cache field dengan `-race` (sudah aman;
   tambahkan tes paralel untuk mengunci).
 
 ---
 
 ## C. Dokumentasi yang perlu diperbaiki (audit situs v0.1.1)
 
-- [ ] `DOC-301` Contoh `ExportCSV` wajib argumen tipe eksplisit.
-- [ ] `DOC-302` Semua contoh `curl` menjelaskan prasyarat sesi auth + CSRF
+- [x] `DOC-301` Contoh `ExportCSV` wajib argumen tipe eksplisit.
+- [x] `DOC-302` Semua contoh `curl` menjelaskan prasyarat sesi auth + CSRF
   (header `X-CSRF-TOKEN`/cookie `XSRF-TOKEN` atau `Sec-Fetch-Site:
   same-origin`), atau sediakan contoh token.
-- [ ] `DOC-303` Contoh tes memakai `admin.Article`, bukan `admin.Post`.
-- [ ] `DOC-304` Contoh allowlist/ReadOnly yang kontradiktif
+- [x] `DOC-303` Contoh tes memakai `admin.Article`, bukan `admin.Post`.
+- [x] `DOC-304` Contoh allowlist/ReadOnly yang kontradiktif
   (`ReadOnly("body")` + `AllowCreate(... "body")`); jelaskan bahwa proteksi
   field sekarang selalu menang.
-- [ ] `DOC-305` Contoh CSV impor memakai header yang benar-benar dikenali
+- [x] `DOC-305` Contoh CSV impor memakai header yang benar-benar dikenali
   atau jelaskan opsi header eksplisit (`PK-509`).
-- [ ] `DOC-306` Tambahkan simbol yang hilang ke tabel referensi: `Field`,
+- [x] `DOC-306` Tambahkan simbol yang hilang ke tabel referensi: `Field`,
   `Relation`, `Policy`, `Handlers`, `DefaultRoutePrefix`, dan semua simbol
   baru v0.2.0 (`Column`, `FormField`, `Filter`, `ActionDef`,
   `PanelSchema`, `ResourceSchema`, `ParseListQuery`, `RowAction`,
   `BulkAction`, `MetaPath`, dll).
-- [ ] `DOC-307` Perbarui bagian codegen: POST saat ini stub `cli-only`,
+- [x] `DOC-307` Perbarui bagian codegen: POST saat ini stub `cli-only`,
   rute codegen di luar middleware auth, dan hanya aktif local/dev/demo.
-- [ ] `DOC-308` Jelaskan dua envelope error (`error/errors` panelkit vs
+- [x] `DOC-308` Jelaskan dua envelope error (`error/errors` panelkit vs
   `message` framework), `failed:null→[]`, respons 400 `invalid per_page`,
   dan peringatan list tanpa batas.
-- [ ] `DOC-309` Perbarui `docs/architecture.md`: pindahkan cursor dari
+- [x] `DOC-309` Perbarui `docs/architecture.md`: pindahkan cursor dari
   "kandidat" ke "sudah ada"; koreksi urutan ReadOnly pada Create; catat
   keputusan mounting web vs API dan batasan PK kustom.
-- [ ] `DOC-310` Perbarui README: konsumsi lokal memakai `go.work` (bukan
+- [x] `DOC-310` Perbarui README: konsumsi lokal memakai `go.work` (bukan
   `replace` di `go.mod` publik); prasyarat auth/CSRF quick start.
-- [ ] `DOC-311` Dokumentasikan fitur v0.2.0: `/meta`, filter/sort, validasi,
+- [x] `DOC-311` Dokumentasikan fitur v0.2.0: `/meta`, filter/sort, validasi,
   aksi row/bulk, dengan contoh request/response lengkap.
-- [ ] `DOC-312` Tambahkan halaman/section "Schema contract" yang merujuk
+- [x] `DOC-312` Tambahkan halaman/section "Schema contract" yang merujuk
   `docs/plan/05-schema-contract.md`.
 
 ---
