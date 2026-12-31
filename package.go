@@ -92,6 +92,11 @@ func (p *Package) Register(app *laravel.Registrar) error {
 
 		route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 			admin := route.Prefix(prefix)
+
+			// Schema/metadata endpoints for schema-driven clients.
+			admin.Get(MetaPath, p.MetaIndex)
+			admin.Get(MetaPath+"/{resource}", p.MetaResource)
+
 			for _, resource := range p.Resources {
 				base := "/" + resource.Name
 				admin.Get(base, resource.Handlers.Index)
@@ -100,6 +105,14 @@ func (p *Package) Register(app *laravel.Registrar) error {
 				admin.Put(base+"/{id}", resource.Handlers.Update)
 				admin.Patch(base+"/{id}", resource.Handlers.Update)
 				admin.Delete(base+"/{id}", resource.Handlers.Destroy)
+
+				// Typed row and bulk actions.
+				if len(resource.rowHandlers) > 0 {
+					admin.Post(base+"/{id}/actions/{action}", resource.DispatchRowAction)
+				}
+				if len(resource.bulkHandlers) > 0 {
+					admin.Post(base+"/bulk/{action}", resource.DispatchBulkAction)
+				}
 			}
 		})
 	})

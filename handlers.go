@@ -31,9 +31,14 @@ func makeHandlers[T any](res *Resource) Handlers {
 				return web.Abort(http.StatusForbidden)
 			}
 
+			listQuery, err := ParseListQuery(r.URL.Query(), res)
+			if err != nil {
+				return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusBadRequest)
+			}
+
 			query := model.Query[T]()
-			if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" && len(res.SearchFields) > 0 {
-				pattern := "%" + q + "%"
+			if listQuery.Search != "" && len(res.SearchFields) > 0 {
+				pattern := "%" + listQuery.Search + "%"
 				query = query.WhereGroup(func(builder *model.Builder[T]) *model.Builder[T] {
 					for i, column := range res.SearchFields {
 						if i == 0 {
@@ -46,10 +51,13 @@ func makeHandlers[T any](res *Resource) Handlers {
 				})
 			}
 
-			rawCursor := strings.TrimSpace(r.URL.Query().Get("cursor"))
-			rawPerPage := strings.TrimSpace(r.URL.Query().Get("per_page"))
-			useCursor := rawCursor != "" || rawPerPage != "" || strings.TrimSpace(r.URL.Query().Get("paginate")) == "cursor"
-			if !useCursor {
+			query, err = applyFilters(query, res, listQuery.Filters)
+			if err != nil {
+				return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusBadRequest)
+			}
+
+			if !listQuery.CursorMode {
+				query = applySort(query, listQuery.Sort, listQuery.SortDir)
 				items, err := query.Get(r)
 				if err != nil {
 					return web.Fail(fmt.Errorf("panelkit list %s: %w", res.Name, err))
@@ -57,22 +65,17 @@ func makeHandlers[T any](res *Resource) Handlers {
 				return web.JSON(items)
 			}
 
-			perPage := defaultPerPage
-			if rawPerPage != "" {
-				n, err := strconv.Atoi(rawPerPage)
-				if err != nil {
-					return web.JSON(map[string]string{"error": "invalid per_page"}).WithStatus(http.StatusBadRequest)
-				}
-				perPage = normalizePerPage(n)
-			}
-			if rawCursor != "" {
-				cursorID, err := DecodeCursor(rawCursor)
+			// Cursor pagination is keyset-based and walks the primary key, so
+			// custom sort is intentionally ignored in this mode.
+			if listQuery.Cursor != "" {
+				cursorID, err := DecodeCursor(listQuery.Cursor)
 				if err != nil {
 					return web.JSON(map[string]string{"error": "invalid cursor"}).WithStatus(http.StatusBadRequest)
 				}
-				query = query.WhereGt("id", cursorID)
+				query = query.WhereGt(res.PrimaryKey, cursorID)
 			}
-			query = query.OrderBy("id").Limit(perPage + 1)
+			perPage := listQuery.PerPage
+			query = query.OrderBy(res.PrimaryKey).Limit(perPage + 1)
 			items, err := query.Get(r)
 			if err != nil {
 				return web.Fail(fmt.Errorf("panelkit list %s: %w", res.Name, err))
@@ -110,6 +113,9 @@ func makeHandlers[T any](res *Resource) Handlers {
 			if err != nil {
 				return web.Fail(fmt.Errorf("panelkit read %s input: %w", res.Name, err))
 			}
+			if fieldErrs := validateWrite(res, "create", input); len(fieldErrs) > 0 {
+				return validationErrorResponse(fieldErrs)
+			}
 			value := reflect.New(res.ModelType)
 			for _, column := range res.writable("create") {
 				raw, ok := input[column]
@@ -117,7 +123,7 @@ func makeHandlers[T any](res *Resource) Handlers {
 					continue
 				}
 				if err := setModelField(value.Elem(), column, raw); err != nil {
-					return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusUnprocessableEntity)
+					return validationErrorResponse(map[string]string{column: err.Error()})
 				}
 			}
 			item := value.Interface().(*T)
@@ -141,6 +147,9 @@ func makeHandlers[T any](res *Resource) Handlers {
 			if err != nil {
 				return web.Fail(fmt.Errorf("panelkit read %s input: %w", res.Name, err))
 			}
+			if fieldErrs := validateWrite(res, "update", input); len(fieldErrs) > 0 {
+				return validationErrorResponse(fieldErrs)
+			}
 			values := db.Values{}
 			for _, column := range res.writable("update") {
 				raw, ok := input[column]
@@ -149,7 +158,7 @@ func makeHandlers[T any](res *Resource) Handlers {
 				}
 				converted, err := convertValue(res.ModelType, column, raw)
 				if err != nil {
-					return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusUnprocessableEntity)
+					return validationErrorResponse(map[string]string{column: err.Error()})
 				}
 				values[column] = converted
 			}
@@ -210,16 +219,41 @@ func (r *Resource) writable(action string) []string {
 	if action == "update" {
 		columns = r.AllowUpdate
 	}
-	if len(columns) > 0 {
-		return columns
-	}
 	fields := r.Fields
-	if len(fields) == 0 {
+	if len(fields) == 0 && r.ModelType != nil {
 		fields = deriveFields(r.ModelType)
 	}
-	var out []string
+
+	// ReadOnly, Sensitive and the primary key can never be written through
+	// CRUD, even when an explicit allowlist names them. The allowlist decides
+	// which ordinary columns are accepted; it never overrides field safety.
+	blocked := map[string]bool{}
+	if r.PrimaryKey != "" {
+		blocked[r.PrimaryKey] = true
+	}
 	for _, field := range fields {
-		if field.ReadOnly || field.Sensitive || field.Name == r.PrimaryKey {
+		if field.ReadOnly || field.Sensitive {
+			blocked[field.Name] = true
+		}
+	}
+
+	filter := func(in []string) []string {
+		out := make([]string, 0, len(in))
+		for _, column := range in {
+			if blocked[column] {
+				continue
+			}
+			out = append(out, column)
+		}
+		return out
+	}
+
+	if len(columns) > 0 {
+		return filter(columns)
+	}
+	out := make([]string, 0, len(fields))
+	for _, field := range fields {
+		if blocked[field.Name] {
 			continue
 		}
 		out = append(out, field.Name)
@@ -326,6 +360,13 @@ func convertToType(targetType reflect.Type, raw any) (reflect.Value, error) {
 		}
 		base = reflect.New(elemType).Elem()
 		base.SetInt(value)
+	case reflect.Float32, reflect.Float64:
+		value, err := parseFloat64(raw)
+		if err != nil {
+			return reflect.Value{}, err
+		}
+		base = reflect.New(elemType).Elem()
+		base.SetFloat(value)
 	case reflect.Bool:
 		value, err := parseBool(raw)
 		if err != nil {
@@ -372,6 +413,25 @@ func parseInt64(raw any) (int64, error) {
 		return strconv.ParseInt(strings.TrimSpace(value), 10, 64)
 	default:
 		return 0, fmt.Errorf("expected integer, got %T", raw)
+	}
+}
+
+func parseFloat64(raw any) (float64, error) {
+	switch value := raw.(type) {
+	case json.Number:
+		return value.Float64()
+	case float64:
+		return value, nil
+	case float32:
+		return float64(value), nil
+	case int64:
+		return float64(value), nil
+	case int:
+		return float64(value), nil
+	case string:
+		return strconv.ParseFloat(strings.TrimSpace(value), 64)
+	default:
+		return 0, fmt.Errorf("expected number, got %T", raw)
 	}
 }
 

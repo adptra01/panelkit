@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"go.laravel.com/web"
@@ -54,6 +55,28 @@ type Resource struct {
 	PrimaryKeys  []string
 	SearchFields []string
 	Handlers     Handlers
+
+	// Presentation schema (Filament-style metadata). All fields are optional;
+	// when left empty the schema endpoint derives sensible defaults.
+	Label         string
+	PluralLabel   string
+	Group         string
+	Icon          string
+	NavSort       int
+	NavHidden     bool
+	Columns       []Column
+	FormFields    []FormField
+	Filters       []Filter
+	RequiredCols  []string
+	ReadOnlyCols  []string
+	SensitiveCols []string
+
+	// Actions carry serializable metadata plus non-serializable handlers.
+	RowActions   []ActionDef
+	BulkActions  []ActionDef
+	rowHandlers  map[string]web.Handler
+	bulkHandlers map[string]web.Handler
+	formExplicit bool
 }
 
 // Handlers are the runtime HTTP handlers generated for a resource.
@@ -68,7 +91,9 @@ type Handlers struct {
 // Builder declares a resource for model type T. Every method returns a copy,
 // so partially built declarations can be shared safely.
 type Builder[T any] struct {
-	res *Resource
+	res         *Resource
+	rowActions  []RowAction[T]
+	bulkActions []BulkAction[T]
 }
 
 // NewResource starts a resource declaration.
@@ -84,7 +109,19 @@ func (b *Builder[T]) clone() *Builder[T] {
 	copyRes.Relations = append([]Relation(nil), b.res.Relations...)
 	copyRes.PrimaryKeys = append([]string(nil), b.res.PrimaryKeys...)
 	copyRes.SearchFields = append([]string(nil), b.res.SearchFields...)
-	return &Builder[T]{res: &copyRes}
+	copyRes.Columns = append([]Column(nil), b.res.Columns...)
+	copyRes.FormFields = append([]FormField(nil), b.res.FormFields...)
+	copyRes.Filters = append([]Filter(nil), b.res.Filters...)
+	copyRes.RequiredCols = append([]string(nil), b.res.RequiredCols...)
+	copyRes.ReadOnlyCols = append([]string(nil), b.res.ReadOnlyCols...)
+	copyRes.SensitiveCols = append([]string(nil), b.res.SensitiveCols...)
+	copyRes.RowActions = append([]ActionDef(nil), b.res.RowActions...)
+	copyRes.BulkActions = append([]ActionDef(nil), b.res.BulkActions...)
+	return &Builder[T]{
+		res:         &copyRes,
+		rowActions:  append([]RowAction[T](nil), b.rowActions...),
+		bulkActions: append([]BulkAction[T](nil), b.bulkActions...),
+	}
 }
 
 // Field adds a field to the resource.
@@ -105,12 +142,29 @@ func (b *Builder[T]) Nullable(name string) *Builder[T] {
 	return next
 }
 
-// ReadOnly marks a field as not writable through CRUD requests.
+// ReadOnly marks a field as not writable through CRUD requests. The name is
+// retained even when fields are derived later from the model struct.
 func (b *Builder[T]) ReadOnly(name string) *Builder[T] {
 	next := b.clone()
+	next.res.ReadOnlyCols = append(next.res.ReadOnlyCols, name)
 	for i := range next.res.Fields {
 		if next.res.Fields[i].Name == name {
 			next.res.Fields[i].ReadOnly = true
+		}
+	}
+	return next
+}
+
+// Sensitive marks fields as non-writable through CRUD requests. Hosts remain
+// responsible for response redaction (for example with json:"-").
+func (b *Builder[T]) Sensitive(names ...string) *Builder[T] {
+	next := b.clone()
+	next.res.SensitiveCols = append(next.res.SensitiveCols, names...)
+	for _, name := range names {
+		for i := range next.res.Fields {
+			if next.res.Fields[i].Name == name {
+				next.res.Fields[i].Sensitive = true
+			}
 		}
 	}
 	return next
@@ -168,23 +222,137 @@ func (b *Builder[T]) Searchable(columns ...string) *Builder[T] {
 	return next
 }
 
+// Labels sets the singular and plural display labels used by the schema
+// endpoint and schema-driven clients.
+func (b *Builder[T]) Labels(singular, plural string) *Builder[T] {
+	next := b.clone()
+	next.res.Label = singular
+	next.res.PluralLabel = plural
+	return next
+}
+
+// Navigation places the resource in a navigation group with an optional icon
+// key and sort order.
+func (b *Builder[T]) Navigation(group, icon string, sort int) *Builder[T] {
+	next := b.clone()
+	next.res.Group = group
+	next.res.Icon = icon
+	next.res.NavSort = sort
+	return next
+}
+
+// HiddenFromNavigation keeps the resource routable but removes it from the
+// schema navigation groups.
+func (b *Builder[T]) HiddenFromNavigation() *Builder[T] {
+	next := b.clone()
+	next.res.NavHidden = true
+	return next
+}
+
+// Columns declares the table columns exposed in the schema. When omitted,
+// columns are derived from model fields.
+func (b *Builder[T]) Columns(columns ...Column) *Builder[T] {
+	next := b.clone()
+	next.res.Columns = append([]Column(nil), columns...)
+	return next
+}
+
+// Form declares the create/edit form schema. When omitted, a simple form is
+// derived from the create allowlist.
+func (b *Builder[T]) Form(fields ...FormField) *Builder[T] {
+	next := b.clone()
+	next.res.FormFields = append([]FormField(nil), fields...)
+	next.res.formExplicit = true
+	return next
+}
+
+// Filters declares the table filters exposed in the schema and accepted by
+// the list endpoint.
+func (b *Builder[T]) Filters(filters ...Filter) *Builder[T] {
+	next := b.clone()
+	next.res.Filters = append([]Filter(nil), filters...)
+	return next
+}
+
+// Required marks columns as required on create. Explicit Form fields with
+// Required=true are also honoured.
+func (b *Builder[T]) Required(columns ...string) *Builder[T] {
+	next := b.clone()
+	next.res.RequiredCols = append([]string(nil), columns...)
+	return next
+}
+
+// RowAction registers a typed per-record action.
+func (b *Builder[T]) RowAction(action RowAction[T]) *Builder[T] {
+	next := b.clone()
+	next.rowActions = append(next.rowActions, action)
+	return next
+}
+
+// BulkAction registers a typed action operating on multiple selected records.
+func (b *Builder[T]) BulkAction(action BulkAction[T]) *Builder[T] {
+	next := b.clone()
+	next.bulkActions = append(next.bulkActions, action)
+	return next
+}
+
 // Build finalizes the declaration and derives handlers.
 func (b *Builder[T]) Build() *Resource {
 	next := b.clone()
 	next.res.ModelType = reflect.TypeOf((*T)(nil)).Elem()
 	next.res.Handlers = makeHandlers[T](next.res)
+	next.res.rowHandlers = map[string]web.Handler{}
+	for _, action := range b.rowActions {
+		def := ActionDef{
+			Name: action.Name, Label: action.Label, Icon: action.Icon,
+			Color: action.Color, Confirm: action.Confirm, ConfirmButton: action.ConfirmButton,
+		}
+		if def.Label == "" {
+			def.Label = Humanize(action.Name)
+		}
+		next.res.RowActions = append(next.res.RowActions, def)
+		next.res.rowHandlers[action.Name] = makeRowActionHandler(next.res, action)
+	}
+	next.res.bulkHandlers = map[string]web.Handler{}
+	for _, action := range b.bulkActions {
+		def := ActionDef{
+			Name: action.Name, Label: action.Label, Icon: action.Icon,
+			Color: action.Color, Confirm: action.Confirm, ConfirmButton: action.ConfirmButton, Bulk: true,
+		}
+		if def.Label == "" {
+			def.Label = Humanize(action.Name)
+		}
+		next.res.BulkActions = append(next.res.BulkActions, def)
+		next.res.bulkHandlers[action.Name] = makeBulkActionHandler(next.res, action)
+	}
 	return next.res
 }
 
-var fieldNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+var (
+	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
+)
 
-var modelFieldCache = map[reflect.Type][]Field{}
+// reservedResourceNames are package-level route segments that cannot be used
+// as resource names.
+var reservedResourceNames = map[string]bool{"meta": true, "codegen": true}
+
+var (
+	modelFieldCache   = map[reflect.Type][]Field{}
+	modelFieldCacheMu sync.RWMutex
+)
 
 // Validate performs startup-time validation. It must be called before a
 // resource serves traffic; Package.Register calls it for every resource.
 func (r *Resource) Validate() error {
 	if strings.TrimSpace(r.Name) == "" {
 		return errors.New("panelkit: resource name is required")
+	}
+	if !resourceNamePattern.MatchString(r.Name) {
+		return fmt.Errorf("panelkit: resource name %q must be a URL-safe slug (lowercase letters, digits, '_' or '-')", r.Name)
+	}
+	if reservedResourceNames[r.Name] {
+		return fmt.Errorf("panelkit: resource name %q is reserved for package routes", r.Name)
 	}
 	if strings.TrimSpace(r.Table) == "" {
 		return fmt.Errorf("panelkit: resource %s: table is required", r.Name)
@@ -195,6 +363,24 @@ func (r *Resource) Validate() error {
 
 	if len(r.Fields) == 0 && r.ModelType.Kind() == reflect.Struct {
 		r.Fields = deriveFields(r.ModelType)
+	}
+
+	// Apply deferred ReadOnly/Sensitive markers to derived fields as well.
+	readOnly := map[string]bool{}
+	sensitive := map[string]bool{}
+	for _, name := range r.ReadOnlyCols {
+		readOnly[name] = true
+	}
+	for _, name := range r.SensitiveCols {
+		sensitive[name] = true
+	}
+	for i := range r.Fields {
+		if readOnly[r.Fields[i].Name] {
+			r.Fields[i].ReadOnly = true
+		}
+		if sensitive[r.Fields[i].Name] {
+			r.Fields[i].Sensitive = true
+		}
 	}
 
 	names := make(map[string]Field, len(r.Fields))
@@ -240,6 +426,15 @@ func (r *Resource) Validate() error {
 		if _, ok := names[column]; !ok {
 			return fmt.Errorf("panelkit: resource %s: searchable column %q is not declared", r.Name, column)
 		}
+	}
+	for _, column := range r.RequiredCols {
+		if _, ok := names[column]; !ok {
+			return fmt.Errorf("panelkit: resource %s: required column %q is not declared", r.Name, column)
+		}
+	}
+
+	if err := r.validateSchemaDeclarations(names); err != nil {
+		return err
 	}
 
 	return nil
@@ -304,9 +499,13 @@ func (r *Resource) relationCandidates(names map[string]Field) []string {
 }
 
 func deriveFields(t reflect.Type) []Field {
+	modelFieldCacheMu.RLock()
 	if fields, ok := modelFieldCache[t]; ok {
+		modelFieldCacheMu.RUnlock()
 		return append([]Field(nil), fields...)
 	}
+	modelFieldCacheMu.RUnlock()
+
 	var fields []Field
 	for i := range t.NumField() {
 		sf := t.Field(i)
@@ -324,6 +523,8 @@ func deriveFields(t reflect.Type) []Field {
 		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
 			reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 			kind = "int"
+		case reflect.Float32, reflect.Float64:
+			kind = "float"
 		case reflect.Bool:
 			kind = "bool"
 		case reflect.Struct:
@@ -333,7 +534,9 @@ func deriveFields(t reflect.Type) []Field {
 		}
 		fields = append(fields, Field{Name: name, Type: kind, Nullable: nullable, ReadOnly: name == "id"})
 	}
+	modelFieldCacheMu.Lock()
 	modelFieldCache[t] = fields
+	modelFieldCacheMu.Unlock()
 	return append([]Field(nil), fields...)
 }
 
