@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"reflect"
 
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -42,7 +43,7 @@ func (r *Resource) DispatchRowAction(req *web.Request) *web.Response {
 	name := req.PathValue("action")
 	handler, ok := r.rowHandlers[name]
 	if !ok {
-		return web.Abort(http.StatusNotFound)
+		return clientErrorResponse(http.StatusNotFound, "action not found")
 	}
 	return handler(req)
 }
@@ -53,7 +54,7 @@ func (r *Resource) DispatchBulkAction(req *web.Request) *web.Response {
 	name := req.PathValue("action")
 	handler, ok := r.bulkHandlers[name]
 	if !ok {
-		return web.Abort(http.StatusNotFound)
+		return clientErrorResponse(http.StatusNotFound, "action not found")
 	}
 	return handler(req)
 }
@@ -66,17 +67,17 @@ func makeRowActionHandler[T any](res *Resource, action RowAction[T]) web.Handler
 		if err := res.Authorize(r, action.Name); err != nil {
 			return web.Abort(http.StatusForbidden)
 		}
-		item, err := model.FromRoute[T](r, res.PrimaryKey)
+		item, err := findRecord[T](res, r)
 		if err != nil {
-			return web.Fail(fmt.Errorf("panelkit action %s/%s find: %w", res.Name, action.Name, err))
+			return respondRecordError(err)
 		}
 		input, err := requestInput(r)
 		if err != nil {
-			return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusBadRequest)
+			return clientErrorResponse(http.StatusBadRequest, err.Error())
 		}
 		result, err := action.Handle(r, &item, input)
 		if err != nil {
-			return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusUnprocessableEntity)
+			return clientErrorResponse(http.StatusUnprocessableEntity, err.Error())
 		}
 		return actionResponse(result)
 	}
@@ -92,27 +93,25 @@ func makeBulkActionHandler[T any](res *Resource, action BulkAction[T]) web.Handl
 		}
 		input, err := requestInput(r)
 		if err != nil {
-			return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusBadRequest)
+			return clientErrorResponse(http.StatusBadRequest, err.Error())
 		}
 		ids, err := bulkIDs(res, input)
 		if err != nil {
-			return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusUnprocessableEntity)
+			return clientErrorResponse(http.StatusUnprocessableEntity, err.Error())
 		}
 		if len(ids) == 0 {
-			return web.JSON(map[string]string{"error": "ids must contain at least one identifier"}).
-				WithStatus(http.StatusUnprocessableEntity)
+			return clientErrorResponse(http.StatusUnprocessableEntity, "ids must contain at least one identifier")
 		}
 		items, err := model.Query[T]().WhereIn(res.PrimaryKey, ids).Get(r)
 		if err != nil {
 			return web.Fail(fmt.Errorf("panelkit bulk %s/%s load: %w", res.Name, action.Name, err))
 		}
 		if len(items) != len(ids) {
-			return web.JSON(map[string]string{"error": "one or more selected records no longer exist"}).
-				WithStatus(http.StatusNotFound)
+			return clientErrorResponse(http.StatusNotFound, "one or more selected records no longer exist")
 		}
 		result, err := action.Handle(r, items, input)
 		if err != nil {
-			return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusUnprocessableEntity)
+			return clientErrorResponse(http.StatusUnprocessableEntity, err.Error())
 		}
 		return actionResponse(result)
 	}
@@ -150,6 +149,7 @@ func bulkIDs(res *Resource, input map[string]any) ([]any, error) {
 	}
 
 	out := make([]any, 0, len(parts))
+	seen := map[string]bool{}
 	for _, part := range parts {
 		converted, err := convertValue(res.ModelType, res.PrimaryKey, part)
 		if err != nil {
@@ -158,12 +158,34 @@ func bulkIDs(res *Resource, input map[string]any) ([]any, error) {
 		if converted == nil {
 			continue
 		}
+		// Dedup ID yang sama setelah konversi, mempertahankan urutan pertama
+		// kemunculan. Ini mencegah bulk action gagal dengan 404 ketika klien
+		// mengirim ID yang sama beberapa kali.
+		key := idKey(converted)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
 		out = append(out, converted)
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("ids must contain at least one identifier")
 	}
 	return out, nil
+}
+
+// idKey mengembalikan representasi string dari nilai ID untuk deduplikasi.
+// Pointer di-dereference sehingga dua pointer yang menunjuk ke nilai yang sama
+// dianggap duplikat (tidak akan pernah terjadi untuk nilai dari DB, tetapi
+// aman untuk masukan klien yang mungkin berkali-kali).
+func idKey(value any) string {
+	if v := reflect.ValueOf(value); v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return "<nil>"
+		}
+		value = v.Elem().Interface()
+	}
+	return fmt.Sprintf("%v", value)
 }
 
 func splitCSV(value string) []string {

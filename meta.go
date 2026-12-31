@@ -41,7 +41,7 @@ func (p *Package) MetaResource(r *web.Request) *web.Response {
 		}
 		return web.JSON(resource.schema(p.Prefix()))
 	}
-	return web.JSON(map[string]string{"error": "resource not found"}).WithStatus(http.StatusNotFound)
+	return clientErrorResponse(http.StatusNotFound, "resource not found")
 }
 
 func (p *Package) visibleResources(r *web.Request) []*Resource {

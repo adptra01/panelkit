@@ -54,7 +54,10 @@ type Resource struct {
 	PrimaryKey   string
 	PrimaryKeys  []string
 	SearchFields []string
-	Handlers     Handlers
+	// MaxListRows is an optional hard cap for non-cursor list responses.
+	// Zero (the default) preserves the unbounded array behavior.
+	MaxListRows int
+	Handlers    Handlers
 
 	// Presentation schema (Filament-style metadata). All fields are optional;
 	// when left empty the schema endpoint derives sensible defaults.
@@ -219,6 +222,16 @@ func (b *Builder[T]) PrimaryKey(columns ...string) *Builder[T] {
 func (b *Builder[T]) Searchable(columns ...string) *Builder[T] {
 	next := b.clone()
 	next.res.SearchFields = append([]string(nil), columns...)
+	return next
+}
+
+// MaxListRows caps non-cursor list responses at the first n matching rows.
+// Zero means unbounded (the legacy behavior). A positive cap intentionally
+// truncates silently; clients that need every row should use cursor mode
+// (per_page/cursor) which is not affected by this cap.
+func (b *Builder[T]) MaxListRows(n int) *Builder[T] {
+	next := b.clone()
+	next.res.MaxListRows = n
 	return next
 }
 
@@ -435,6 +448,10 @@ func (r *Resource) Validate() error {
 
 	if err := r.validateSchemaDeclarations(names); err != nil {
 		return err
+	}
+
+	if r.MaxListRows < 0 {
+		return fmt.Errorf("panelkit: resource %s: MaxListRows must be zero or positive", r.Name)
 	}
 
 	return nil

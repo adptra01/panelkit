@@ -14,7 +14,9 @@ func applyFilters[T any](query *model.Builder[T], res *Resource, filters []Filte
 		column := filter.Field
 		switch filter.Op {
 		case OpLike:
-			query = query.WhereLike(column, "%"+filter.Value+"%", false)
+			// WhereContains treats % and _ literally and binds an ESCAPE
+			// clause, so user input cannot act as a wildcard.
+			query = query.WhereContains(column, filter.Value)
 		case OpNull:
 			query = query.WhereNull(column)
 		case OpNotNull:

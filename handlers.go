@@ -3,7 +3,9 @@ package panelkit
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"reflect"
 	"strconv"
@@ -24,6 +26,16 @@ func (r *Resource) Authorize(ctx context.Context, action string) error {
 	return r.Policy(ctx, action, r)
 }
 
+// respondRecordError converts a record lookup / DB error into the manual JSON
+// error envelope. Missing records become a consistent 404; other database
+// errors go to web.Fail so their details never leak to the client.
+func respondRecordError(err error) *web.Response {
+	if db.IsNotFound(err) {
+		return clientErrorResponse(http.StatusNotFound, "record not found")
+	}
+	return web.Fail(fmt.Errorf("panelkit db: %w", err))
+}
+
 func makeHandlers[T any](res *Resource) Handlers {
 	return Handlers{
 		Index: func(r *web.Request) *web.Response {
@@ -33,31 +45,19 @@ func makeHandlers[T any](res *Resource) Handlers {
 
 			listQuery, err := ParseListQuery(r.URL.Query(), res)
 			if err != nil {
-				return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusBadRequest)
+				return clientErrorResponse(http.StatusBadRequest, err.Error())
 			}
 
-			query := model.Query[T]()
-			if listQuery.Search != "" && len(res.SearchFields) > 0 {
-				pattern := "%" + listQuery.Search + "%"
-				query = query.WhereGroup(func(builder *model.Builder[T]) *model.Builder[T] {
-					for i, column := range res.SearchFields {
-						if i == 0 {
-							builder = builder.WhereLike(column, pattern, false)
-						} else {
-							builder = builder.OrWhereLike(column, pattern, false)
-						}
-					}
-					return builder
-				})
-			}
+			query := applySearch(model.Query[T](), res, listQuery.Search)
 
 			query, err = applyFilters(query, res, listQuery.Filters)
 			if err != nil {
-				return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusBadRequest)
+				return clientErrorResponse(http.StatusBadRequest, err.Error())
 			}
 
 			if !listQuery.CursorMode {
 				query = applySort(query, listQuery.Sort, listQuery.SortDir)
+				query = applyListRowLimit(query, res)
 				items, err := query.Get(r)
 				if err != nil {
 					return web.Fail(fmt.Errorf("panelkit list %s: %w", res.Name, err))
@@ -68,11 +68,11 @@ func makeHandlers[T any](res *Resource) Handlers {
 			// Cursor pagination is keyset-based and walks the primary key, so
 			// custom sort is intentionally ignored in this mode.
 			if listQuery.Cursor != "" {
-				cursorID, err := DecodeCursor(listQuery.Cursor)
+				key, err := res.cursorKeyValue(listQuery.Cursor)
 				if err != nil {
-					return web.JSON(map[string]string{"error": "invalid cursor"}).WithStatus(http.StatusBadRequest)
+					return clientErrorResponse(http.StatusBadRequest, "invalid cursor")
 				}
-				query = query.WhereGt(res.PrimaryKey, cursorID)
+				query = query.WhereGt(res.PrimaryKey, key)
 			}
 			perPage := listQuery.PerPage
 			query = query.OrderBy(res.PrimaryKey).Limit(perPage + 1)
@@ -81,14 +81,18 @@ func makeHandlers[T any](res *Resource) Handlers {
 				return web.Fail(fmt.Errorf("panelkit list %s: %w", res.Name, err))
 			}
 			hasMore := len(items) > perPage
-			if hasMore {
-				items = items[:perPage]
-			}
 			nextCursor := ""
 			if hasMore && len(items) > 0 {
-				if id, ok := lastID(items[len(items)-1]); ok {
-					nextCursor = EncodeCursor(id)
+				items = items[:perPage]
+				if key, ok := res.rowKeyValue(items[len(items)-1]); ok {
+					nextCursor = encodeCursorValue(key)
 				}
+			}
+			// Jika cursor tidak bisa diencode, jangan klaim ada halaman berikutnya
+			// dengan next_cursor kosong. Clients yang mengandalkan cursor untuk
+			// paginasi akan berhenti dengan aman.
+			if nextCursor == "" {
+				hasMore = false
 			}
 			return web.JSON(CursorPage[T]{Data: items, NextCursor: nextCursor, PerPage: perPage, HasMore: hasMore})
 		},
@@ -96,9 +100,9 @@ func makeHandlers[T any](res *Resource) Handlers {
 			if err := res.Authorize(r, "view"); err != nil {
 				return web.Abort(http.StatusForbidden)
 			}
-			item, err := model.FromRoute[T](r, res.PrimaryKey)
+			item, err := findRecord[T](res, r)
 			if err != nil {
-				return web.Fail(fmt.Errorf("panelkit find %s: %w", res.Name, err))
+				return respondRecordError(err)
 			}
 			return web.JSON(item)
 		},
@@ -111,7 +115,7 @@ func makeHandlers[T any](res *Resource) Handlers {
 			}
 			input, err := requestInput(r)
 			if err != nil {
-				return web.Fail(fmt.Errorf("panelkit read %s input: %w", res.Name, err))
+				return clientErrorResponse(http.StatusBadRequest, err.Error())
 			}
 			if fieldErrs := validateWrite(res, "create", input); len(fieldErrs) > 0 {
 				return validationErrorResponse(fieldErrs)
@@ -136,16 +140,16 @@ func makeHandlers[T any](res *Resource) Handlers {
 			if err := res.Authorize(r, "update"); err != nil {
 				return web.Abort(http.StatusForbidden)
 			}
-			item, err := model.FromRoute[T](r, res.PrimaryKey)
+			item, err := findRecord[T](res, r)
 			if err != nil {
-				return web.Fail(fmt.Errorf("panelkit find %s: %w", res.Name, err))
+				return respondRecordError(err)
 			}
 			if res.ReadOnly {
 				return web.Abort(http.StatusMethodNotAllowed)
 			}
 			input, err := requestInput(r)
 			if err != nil {
-				return web.Fail(fmt.Errorf("panelkit read %s input: %w", res.Name, err))
+				return clientErrorResponse(http.StatusBadRequest, err.Error())
 			}
 			if fieldErrs := validateWrite(res, "update", input); len(fieldErrs) > 0 {
 				return validationErrorResponse(fieldErrs)
@@ -166,7 +170,7 @@ func makeHandlers[T any](res *Resource) Handlers {
 				return web.JSON(item)
 			}
 			if err := model.Update(r, &item, values); err != nil {
-				return web.Fail(fmt.Errorf("panelkit update %s: %w", res.Name, err))
+				return respondRecordError(err)
 			}
 			return web.JSON(item)
 		},
@@ -174,44 +178,97 @@ func makeHandlers[T any](res *Resource) Handlers {
 			if err := res.Authorize(r, "delete"); err != nil {
 				return web.Abort(http.StatusForbidden)
 			}
-			item, err := model.FromRoute[T](r, res.PrimaryKey)
+			item, err := findRecord[T](res, r)
 			if err != nil {
-				return web.Fail(fmt.Errorf("panelkit find %s: %w", res.Name, err))
+				return respondRecordError(err)
 			}
 			if res.ReadOnly {
 				return web.Abort(http.StatusMethodNotAllowed)
 			}
 			if err := model.Delete(r, &item); err != nil {
-				return web.Fail(fmt.Errorf("panelkit delete %s: %w", res.Name, err))
+				return respondRecordError(err)
 			}
 			return web.NoContent()
 		},
 	}
 }
 
-func lastID[T any](item T) (int64, bool) {
-	v := reflect.ValueOf(item)
-	if v.Kind() == reflect.Pointer {
-		v = v.Elem()
+// findRecord loads the row named by the route's {id} parameter, matching the
+// resource's declared primary key column rather than assuming it is named
+// "id". Unparseable or empty ids map to the same 404 as a missing row.
+func findRecord[T any](res *Resource, r *web.Request) (T, error) {
+	var zero T
+	query, err := recordByRouteID[T](res, r.PathValue("id"))
+	if err != nil {
+		return zero, err
 	}
-	if v.Kind() != reflect.Struct {
-		return 0, false
+	return query.First(r)
+}
+
+func recordByRouteID[T any](res *Resource, rawID string) (*model.Builder[T], error) {
+	if rawID == "" {
+		return nil, &db.NotFoundError{Table: res.Table}
 	}
-	t := v.Type()
-	for i := 0; i < t.NumField(); i++ {
-		sf := t.Field(i)
-		if jsonName(sf) != "id" {
-			continue
+	key, err := convertValue(res.ModelType, res.PrimaryKey, rawID)
+	if err != nil || key == nil {
+		return nil, &db.NotFoundError{Table: res.Table}
+	}
+	return model.Query[T]().WhereEq(res.PrimaryKey, key), nil
+}
+
+// applySearch applies literal substring search (case-insensitive) across the
+// resource search fields. Values are always bound as parameters and LIKE
+// wildcards are escaped, so user input cannot widen the match.
+func applySearch[T any](query *model.Builder[T], res *Resource, term string) *model.Builder[T] {
+	if term == "" || len(res.SearchFields) == 0 {
+		return query
+	}
+	columns := make([]string, 0, len(res.SearchFields))
+	for _, column := range res.SearchFields {
+		if fieldNamePattern.MatchString(column) {
+			columns = append(columns, column)
 		}
-		f := v.Field(i)
-		switch f.Kind() {
-		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-			return f.Int(), true
-		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-			return int64(f.Uint()), true
-		}
 	}
-	return 0, false
+	if len(columns) == 0 {
+		return query
+	}
+	if len(columns) == 1 {
+		// WhereContains uses the framework's own ESCAPE clause from v0.7.0.
+		return query.WhereContains(columns[0], term)
+	}
+
+	// v0.7.0 exposes WhereContains only as an AND clause, so an OR search uses
+	// the same "lower(col) like lower(?) escape ?" expression with bound
+	// parameters. Column names are validated snake_case resource fields, never
+	// request input.
+	pattern := "%" + escapeLikeLiteral(term) + "%"
+	return query.WhereGroup(func(builder *model.Builder[T]) *model.Builder[T] {
+		for i, column := range columns {
+			clause := "lower(" + column + ") like lower(?) escape ?"
+			if i == 0 {
+				builder = builder.WhereRaw(clause, pattern, `\`)
+			} else {
+				builder = builder.OrWhereRaw(clause, pattern, `\`)
+			}
+		}
+		return builder
+	})
+}
+
+var likeLiteralEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func escapeLikeLiteral(text string) string {
+	return likeLiteralEscaper.Replace(text)
+}
+
+// applyListRowLimit applies the explicit MaxListRows cap to non-cursor list
+// responses. Positive caps intentionally truncate the array to the first n
+// rows; cursor mode has its own per_page limit and is not capped here.
+func applyListRowLimit[T any](query *model.Builder[T], res *Resource) *model.Builder[T] {
+	if res.MaxListRows > 0 {
+		return query.Limit(res.MaxListRows)
+	}
+	return query
 }
 
 func (r *Resource) writable(action string) []string {
@@ -360,6 +417,13 @@ func convertToType(targetType reflect.Type, raw any) (reflect.Value, error) {
 		}
 		base = reflect.New(elemType).Elem()
 		base.SetInt(value)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		value, err := parseUint64(raw, elemType)
+		if err != nil {
+			return reflect.Value{}, err
+		}
+		base = reflect.New(elemType).Elem()
+		base.SetUint(value)
 	case reflect.Float32, reflect.Float64:
 		value, err := parseFloat64(raw)
 		if err != nil {
@@ -414,6 +478,107 @@ func parseInt64(raw any) (int64, error) {
 	default:
 		return 0, fmt.Errorf("expected integer, got %T", raw)
 	}
+}
+
+func parseUint64(raw any, target reflect.Type) (uint64, error) {
+	max := ^uint64(0)
+	if bits := target.Bits(); bits < 64 {
+		max = (uint64(1) << bits) - 1
+	}
+	overflowErr := func() error {
+		return fmt.Errorf("value %v overflows %s (max %d)", raw, target, max)
+	}
+	convert := func(value uint64) (uint64, error) {
+		if value > max {
+			return 0, overflowErr()
+		}
+		return value, nil
+	}
+	parseText := func(text string) (uint64, error) {
+		text = strings.TrimSpace(text)
+		if text == "" {
+			return 0, fmt.Errorf("expected %s", target)
+		}
+		if strings.HasPrefix(text, "-") {
+			return 0, fmt.Errorf("value %s is negative; expected %s", text, target)
+		}
+		value, err := strconv.ParseUint(text, 10, 64)
+		if err != nil {
+			if errors.Is(err, strconv.ErrRange) {
+				return 0, overflowErr()
+			}
+			return 0, fmt.Errorf("expected %s, got %q", target, text)
+		}
+		return convert(value)
+	}
+
+	switch value := raw.(type) {
+	case json.Number:
+		return parseText(value.String())
+	case string:
+		return parseText(value)
+	case float64:
+		return parseUintFromFloat(value, target, max)
+	case float32:
+		return parseUintFromFloat(float64(value), target, max)
+	case int:
+		if value < 0 {
+			return 0, fmt.Errorf("value %d is negative; expected %s", value, target)
+		}
+		return convert(uint64(value))
+	case int8:
+		if value < 0 {
+			return 0, fmt.Errorf("value %d is negative; expected %s", value, target)
+		}
+		return convert(uint64(value))
+	case int16:
+		if value < 0 {
+			return 0, fmt.Errorf("value %d is negative; expected %s", value, target)
+		}
+		return convert(uint64(value))
+	case int32:
+		if value < 0 {
+			return 0, fmt.Errorf("value %d is negative; expected %s", value, target)
+		}
+		return convert(uint64(value))
+	case int64:
+		if value < 0 {
+			return 0, fmt.Errorf("value %d is negative; expected %s", value, target)
+		}
+		return convert(uint64(value))
+	case uint:
+		return convert(uint64(value))
+	case uint8:
+		return convert(uint64(value))
+	case uint16:
+		return convert(uint64(value))
+	case uint32:
+		return convert(uint64(value))
+	case uint64:
+		return convert(value)
+	default:
+		return 0, fmt.Errorf("expected %s, got %T", target, raw)
+	}
+}
+
+func parseUintFromFloat(value float64, target reflect.Type, max uint64) (uint64, error) {
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, fmt.Errorf("expected %s, got %v", target, value)
+	}
+	if value < 0 {
+		return 0, fmt.Errorf("value %v is negative; expected %s", value, target)
+	}
+	if math.Trunc(value) != value {
+		return 0, fmt.Errorf("value %v is not a whole number; expected %s", value, target)
+	}
+	if target.Bits() == 64 {
+		if value >= math.Ldexp(1, 64) {
+			return 0, fmt.Errorf("value %v overflows %s (max %d)", value, target, max)
+		}
+	} else if value > float64(max) {
+		return 0, fmt.Errorf("value %v overflows %s (max %d)", value, target, max)
+	}
+	return uint64(value), nil
 }
 
 func parseFloat64(raw any) (float64, error) {

@@ -3,6 +3,7 @@ package commerce_test
 import (
 	"testing"
 
+	"github.com/adptra01/panelkit"
 	"github.com/adptra01/panelkit/examples/commerce"
 	"github.com/adptra01/panelkit/panelkittest"
 )
@@ -18,8 +19,8 @@ func TestCommerceResourcesValidate(t *testing.T) {
 func TestCommerceRejectsBadOrderRelation(t *testing.T) {
 	// A host typo must fail fast and name valid alternatives, regardless of
 	// the business domain the package is embedded in.
-	bad := commerce.Resources()[2]
-	if err := bad.Validate(); err != nil {
-		t.Fatalf("order_items resource should be valid: %v", err)
-	}
+	bad := panelkit.NewResource[commerce.OrderItem]("broken_order_items", "order_items").
+		BelongsTo("ordr", "orders").
+		Build()
+	panelkittest.ErrorContains(t, bad.Validate(), "unknown relation", "valid relations", "order")
 }

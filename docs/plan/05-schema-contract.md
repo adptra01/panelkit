@@ -212,8 +212,9 @@ Dengan nilai balik dari handler:
 { "ok": true, "result": { "invoice_number": "INV-001" } }
 ```
 
-Error aksi: `422 {"error":"..."}`; aksi tidak dikenal `404`; policy menolak
-`403`.
+Error aksi memakai envelope manual yang sama (`400/404/422` dengan
+`message`+`error`, dan `errors` bila ada detail field); aksi tidak dikenal
+`404`; policy menolak `403` melalui abort framework.
 
 **Target** envelope aksi (belum diimplementasikan, `PK-285`):
 
@@ -231,7 +232,17 @@ Error aksi: `422 {"error":"..."}`; aksi tidak dikenal `404`; policy menolak
 
 ## 6. Error envelope
 
-Validasi panelkit (422):
+Mayoritas error klien manual dari panelkit menggunakan bentuk JSON yang
+konsisten; error database/abort framework tetap mengikuti negosiasi bawaannya:
+
+```json
+{
+  "message": "record not found",
+  "error": "record not found"
+}
+```
+
+Validasi gagal (422) menambahkan peta field -> pesan di bawah `"errors"`:
 
 ```json
 {
@@ -241,15 +252,40 @@ Validasi panelkit (422):
 }
 ```
 
-Kesalahan query (400): `{"error":"filter field \"ghost\" is not allowed"}`.
+| Status | Keterangan | Envelope |
+|---|---|---|
+| `400` | Parameter klien tidak valid (filter, sort, per_page, cursor) | `{message,error}` |
+| `404` | Record tidak ditemukan (Show/Update/Destroy/row action), atau resource/action tidak dikenal | `{message,error}` |
+| `422` | Validasi input gagal | `{message,error,errors?}` |
 
-Error yang dilempar ke `web.Fail` (lookup/DB/decode) mengikuti negosiasi
-framework: JSON `{"message":"..."}` atau halaman HTML. Penyeragaman
-direncanakan pada `PK-507`.
+Kesalahan database yang bukan "not found" (mis. kegagalan kueri) masih dilemparkan
+ke `web.Fail` dan mengikuti negosiasi framework: JSON `{"message":"..."}` atau
+halaman HTML, tergantung penerima. Detail database **tidak** bocor ke klien.
+
+Error yang dihasilkan oleh abort framework (mis. `web.Abort(403)` untuk
+penolakan policy, `web.Abort(405)` untuk resource read-only) dapat berbentuk
+default framework dan tidak dipaksa ke envelope manual di atas.
 
 ---
 
-## 7. Bentuk data list
+## 7. Paginasi, cursor, dan batas list
+
+### MaxListRows
+
+`MaxListRows` adalah perilaku builder (dikaitkan pada deklarasi resource melalui
+`Builder.MaxListRows(n)`), bukan parameter klien. Nol berarti tidak terbatas
+(perilaku lama). Nilai negatif ditolak saat `Validate`. Cap hanya berlaku untuk
+respons array non-kursor; mode kursor memiliki `per_page` milik sendiri dan tidak
+terdapat cap ini.
+
+### Cursor (v1/v2)
+
+Cursor numeric adalah `v1:<id>` (base64url). Cursor string primary key adalah
+`v2:<text>` (base64url). `DecodeCursor` hanya menerima v1; `DecodeCursorValue`
+menerima keduanya. Nilai kunci yang tidak valid untuk cursor (mis. `0`, angka
+negatif, atau string kosong) menghasilkan cursor kosong; jika cursor berikutnya
+tidak dapat diencode, `has_more` dipaksa ke `false`, sehingga klien tidak
+pernah menerima `next_cursor` kosong bersama `has_more: true`.
 
 Mode array (default, tanpa paginasi):
 

@@ -12,6 +12,24 @@ import (
 	"go.laravel.com/web"
 )
 
+// clientErrorResponse renders a consistent client-error JSON envelope. Both
+// "message" and the legacy "error" key carry the same text so existing clients
+// keep working; validation failures may add a field -> message map under
+// "errors".
+func clientErrorResponse(status int, message string, fields ...map[string]string) *web.Response {
+	payload := map[string]any{
+		"message": message,
+		"error":   message,
+	}
+	for _, fieldErrs := range fields {
+		if fieldErrs != nil {
+			payload["errors"] = fieldErrs
+			break
+		}
+	}
+	return web.JSON(payload).WithStatus(status)
+}
+
 func validationErrorResponse(fieldErrs map[string]string) *web.Response {
 	first := "validation failed"
 	keys := make([]string, 0, len(fieldErrs))
@@ -22,11 +40,7 @@ func validationErrorResponse(fieldErrs map[string]string) *web.Response {
 	if len(keys) > 0 {
 		first = fieldErrs[keys[0]]
 	}
-	return web.JSON(map[string]any{
-		"message": first,
-		"error":   first,
-		"errors":  fieldErrs,
-	}).WithStatus(http.StatusUnprocessableEntity)
+	return clientErrorResponse(http.StatusUnprocessableEntity, first, fieldErrs)
 }
 
 // validateWrite checks required fields and declarative constraints. It returns
