@@ -1,5 +1,7 @@
 # panelkit
 
+**Documentation site:** <https://adptra01.github.io/panelkit/>
+
 `panelkit` is a small, server-driven admin panel and CRUD runtime for
 [Laravel for Go](https://go.laravel.com) applications. It gives any host
 application a Filament-like resource layer:
@@ -83,5 +85,6 @@ go vet ./...
 go test -race ./...
 ```
 
-See `docs/architecture.md` for the core / hook / host decision model and
-`AGENTS.md` for contributor rules.
+See `docs/architecture.md` for the core / hook / host decision model,
+`AGENTS.md` for contributor rules, and `site/` for the static documentation
+landing page deployed to GitHub Pages.
